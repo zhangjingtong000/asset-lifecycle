@@ -3,13 +3,17 @@ package com.yuanhang.asset.asset.service;
 import com.yuanhang.asset.asset.entity.AssetCheck;
 import com.yuanhang.asset.asset.entity.AssetCheckDetail;
 import com.yuanhang.asset.asset.entity.AssetInfo;
+import com.yuanhang.asset.asset.entity.AssetScrap;
 import com.yuanhang.asset.asset.mapper.AssetCheckDetailMapper;
 import com.yuanhang.asset.asset.mapper.AssetCheckMapper;
 import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
+import com.yuanhang.asset.asset.mapper.AssetScrapMapper;
 import com.yuanhang.asset.common.BizException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +22,7 @@ import java.util.Map;
 /**
  * 盘点业务：生成明细 / 结算 / 删除盘点单。
  *
- * <p>这三个动作都会写两张以上的表（盘点单 + 明细，结算还会回写资产台账），
+ * <p>这三个动作都会写两张以上的表（盘点单 + 明细，结算还会写资产台账与处置单），
  * 因此统一收敛到本服务并在方法级开启事务，Controller 只做参数与权限。
  *
  * <p>结算不变量有两条：
@@ -27,7 +31,9 @@ import java.util.Map;
  *   <li>盘点范围内的资产必须全部出现在明细中（CheckRules.assertScopeCovered），
  *       否则「少盘」会以平账结算，漏盘资产从账面上消失。</li>
  * </ol>
- * 盘盈（明细里出现台账不存在的资产）不再被静默丢弃：逐条确认后写入 surplus_count。
+ * <p>盘盈（明细里出现台账不存在的资产）不再被静默丢弃：结算时按台账编号规则补建台账记录，
+ * 实盘编号留痕在备注里；盘亏 / 毁损为台账内资产生成一张待审批处置单，进入既有报废审批流程。
+ * 三类写入与盘点单状态推进在同一事务内完成。
  */
 @Service
 public class AssetCheckService {
@@ -36,15 +42,20 @@ public class AssetCheckService {
             "0", "在用", "1", "借出", "2", "维修中"
     );
 
+    /** 盘盈入账补建的台账记录落在未分类，由资产管理员后续补充档案 */
+    private static final String SURPLUS_CATEGORY = "未分类";
+
     private final AssetCheckMapper checkMapper;
     private final AssetCheckDetailMapper detailMapper;
     private final AssetInfoMapper assetInfoMapper;
+    private final AssetScrapMapper scrapMapper;
 
     public AssetCheckService(AssetCheckMapper checkMapper, AssetCheckDetailMapper detailMapper,
-                             AssetInfoMapper assetInfoMapper) {
+                             AssetInfoMapper assetInfoMapper, AssetScrapMapper scrapMapper) {
         this.checkMapper = checkMapper;
         this.detailMapper = detailMapper;
         this.assetInfoMapper = assetInfoMapper;
+        this.scrapMapper = scrapMapper;
     }
 
     private AssetCheck mustGet(Long id) {
@@ -90,8 +101,11 @@ public class AssetCheckService {
     }
 
     /**
-     * 完成盘点：按明细汇总差异并关闭盘点单。
-     * 结算前依次校验「四类之和 == 明细数」与「范围资产全部覆盖」，再把盘盈数落库。
+     * 完成盘点：按明细汇总差异、把差异落到台账与处置单，最后关闭盘点单。
+     *
+     * <p>结算前依次校验「四类之和 == 明细数」与「范围资产全部覆盖」，校验通过后：
+     * 账外资产补建台账（盘盈入账），盘亏 / 毁损资产生成待审批处置单。
+     * 这些写入与盘点单状态推进同属一个事务，任一步失败整体回滚。
      */
     @Transactional
     public AssetCheck finish(Long id) {
@@ -122,12 +136,45 @@ public class AssetCheckService {
         List<Long> detailAssetIds = details.stream().map(AssetCheckDetail::getAssetId).toList();
         List<Long> outOfScope = CheckRules.assertScopeCovered(scopeIds, detailAssetIds);
 
-        // 盘盈：明细里出现、但台账中不存在该资产的（账外资产），逐条确认后计数
-        int surplus = 0;
+        // 盘盈：明细里出现、但台账中不存在该资产的（账外资产），按台账规则补建台账记录并计数。
+        // 台账里有、只是不在本次范围（部门 / 分类不匹配）的资产不算盘盈，不入账也不计数。
+        List<AssetInfo> surplusAssets = new ArrayList<>();
         for (Long assetId : outOfScope) {
             if (assetInfoMapper.selectById(assetId) == null) {
-                surplus++;
+                surplusAssets.add(buildSurplusAsset(check, assetId));
             }
+        }
+        for (AssetInfo surplusAsset : surplusAssets) {
+            assetInfoMapper.insert(surplusAsset);
+        }
+        int surplus = surplusAssets.size();
+
+        // 盘亏 / 毁损：为台账内资产生成一张待审批处置单，走既有报废审批流程；
+        // 同一资产已有待审批单时跳过，避免多条盘点重复堆单。
+        int scrapCreated = 0;
+        LocalDateTime now = LocalDateTime.now();
+        for (AssetCheckDetail d : details) {
+            String result = String.valueOf(d.getResult());
+            boolean isMissing = CheckRules.R_MISSING.equals(result);
+            boolean isDamaged = CheckRules.R_DAMAGED.equals(result);
+            if (!isMissing && !isDamaged) {
+                continue;
+            }
+            AssetInfo asset = assetInfoMapper.selectById(d.getAssetId());
+            if (asset == null || scrapMapper.countPendingByAsset(d.getAssetId()) > 0) {
+                continue;
+            }
+            AssetScrap scrap = new AssetScrap();
+            scrap.setAssetId(d.getAssetId());
+            scrap.setScrapReason("盘点单《" + check.getCheckName() + "》"
+                    + (isMissing ? "盘亏：实盘未找到该资产" : "毁损：实盘确认已损坏") + "，申请处置");
+            scrap.setNetValueAtScrap(asset.getNetValue() == null ? BigDecimal.ZERO : asset.getNetValue());
+            scrap.setApplyTime(now);
+            scrap.setStatus("0");
+            scrap.setCreateBy(check.getCreateBy());
+            scrap.setRemark("由盘点结算自动生成（盘点单 ID " + check.getCheckId() + "）");
+            scrapMapper.insert(scrap);
+            scrapCreated++;
         }
 
         AssetCheck patch = new AssetCheck();
@@ -158,6 +205,26 @@ public class AssetCheckService {
             detailMapper.deleteByCheckId(id);
         }
         checkMapper.deleteByIds(ids);
+    }
+
+    /**
+     * 盘盈入账：账外资产按台账编号规则补建一条记录。
+     * 编号取 {@code PY<盘点单ID>-<实盘编号>}，保证同一盘点单内唯一且可追溯到发现它的那次盘点；
+     * 原实盘编号与盘点单写进备注，方便与线下实物标签对账。
+     */
+    private AssetInfo buildSurplusAsset(AssetCheck check, Long scannedAssetId) {
+        AssetInfo asset = new AssetInfo();
+        asset.setAssetCode("PY" + check.getCheckId() + "-" + scannedAssetId);
+        asset.setAssetName("盘盈资产（实盘编号 " + scannedAssetId + "）");
+        asset.setCategory(SURPLUS_CATEGORY);
+        asset.setPurchasePrice(BigDecimal.ZERO);
+        asset.setNetValue(BigDecimal.ZERO);
+        asset.setMonthlyDepre(BigDecimal.ZERO);
+        asset.setStatus("0");
+        asset.setCreateBy(check.getCreateBy());
+        asset.setRemark("盘点单《" + check.getCheckName() + "》（ID " + check.getCheckId()
+                + "）盘盈入账，实盘编号 " + scannedAssetId);
+        return asset;
     }
 
     private String scopeText(AssetCheck check) {

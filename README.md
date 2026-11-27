@@ -43,14 +43,15 @@ stateDiagram-v2
 - `assertBalanced`：四类判定（正常 / 盘亏 / 毁损 / 状态异常）计数之和等于明细总数，不相等直接抛 4203；
 - `assertScopeCovered`：盘点范围内的资产必须全部出现在明细里，漏盘同样抛 4203 —— 否则「少生成几条明细」也能平账结算，漏掉的资产会从账面上消失。
 
-明细里出现台账不存在的资产记为盘盈写入 `surplus_count`，不再静默丢弃。
+明细里出现台账不存在的资产记为盘盈（写入 `surplus_count`），结算时为它补建一条台账记录；
+盘亏 / 毁损则在结算时给台账内资产生成一张待审批处置单，进入既有报废审批流程。差异不会只停留在计数上。
 
 ## 其他实现要点
 
 - **口令**：PBKDF2-HmacSHA256，12 万次迭代、16 字节随机盐，校验用 `MessageDigest.isEqual` 常量时间比较
 - **AI 查询三级降级**：缓存回放 → LLM 意图解析（白名单字段过滤）→ 关键词检索；AI 不可用不影响主流程
 - **删除前检查**：借用中、维修中、有待审批报废单的资产不允许删除
-- **在借唯一兜底**：`asset_borrow` 用条件生成列 `active_asset_id`（在借行 = asset_id，已归还行 = NULL）加唯一索引，等价于 PostgreSQL 的部分唯一索引；绕过 Service 直接写库也无法给同一资产留下两条在借记录
+- **在借并发防护**：借出先用条件更新 `UPDATE asset_info SET status='1' WHERE asset_id=? AND status='0'` 拿行锁，影响行数为 0 直接拒绝（4201），之后才插借用单；数据库层再加一道兜底——`asset_borrow` 用条件生成列 `active_asset_id`（在借行 = asset_id，已归还行 = NULL）加唯一索引，等价于 PostgreSQL 的部分唯一索引，绕过 Service 直接写库也无法给同一资产留下两条在借记录
 - **导入事务在 Service**：批量导入的事务边界在 `AssetImportService.importCsv`，行级校验失败只记 `failRows`，写库异常整批回滚
 - **零注入面**：全部 SQL 走 `#{}` 参数化，无字符串拼接
 
@@ -95,7 +96,7 @@ http://localhost:5173 ，`/api` 由 Vite 代理到 8080。构建产物放入 `se
 cd server && mvn test
 ```
 
-8 个测试类、**41 个用例全部通过**（JDK 21 / Maven 3.9.9：`Tests run: 41, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`）。覆盖折旧两种算法、状态机流转与删除守卫、并发借出竞争与数据库层在借唯一兜底、批量导入整批回滚、盘点平衡与范围覆盖校验、盘盈计数、AI 降级链与白名单过滤。
+9 个测试类、**46 个用例全部通过**（JDK 21 / Maven 3.9.9：`Tests run: 46, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`）。覆盖折旧两种算法、状态机流转与删除守卫、并发借出竞争与数据库层在借唯一兜底、批量导入整批回滚、盘点平衡与范围覆盖校验、盘盈入账与盘亏处置单生成（含真实 H2 落库）、AI 降级链与白名单过滤。
 
 E2E 在 `e2e/`，共 29 个 Playwright 用例：
 
@@ -106,11 +107,9 @@ BASE_URL=http://localhost:8080 npm test
 
 覆盖登录、台账、借用、报修、盘点、报表、标签与智能查询。用例串行执行（共享种子数据，并行会互相污染）。
 
-## 已知问题
+## 升级注意
 
-上一版列了三条代码缺陷，当前状态与剩余风险如下。回归用例见 `server/src/test/java`，多表写清单用 `node scripts/scan-multi-write-endpoints.mjs` 复查。
-
-### 升级前置检查：在借唯一索引（V2）
+### 在借唯一索引（V2）
 
 `V2__borrow_active_unique.sql` 建 `uk_borrow_active` 唯一索引的前提是库里「同一资产至多一条在借记录」。
 已有数据的库在升级前先跑诊断脚本（手工脚本，不接入启动流程）：
@@ -120,28 +119,33 @@ node scripts/check-active-borrow-dup.mjs          # 只报告：列出有多条�
 node scripts/check-active-borrow-dup.mjs --fix    # 收敛：每个资产保留最早一条，其余标记为已归还（只改 status，不物理删除）
 ```
 
-**跳过这一步，库里若已存在同一资产的两条在借记录，V2 建唯一索引会因唯一冲突失败并中止启动**
-（有意的硬失败，不做静默改写历史数据）。脚本不依赖 `active_asset_id` 生成列，迁移前后都能跑；
+库里若已存在同一资产的两条在借记录，V2 建唯一索引会因唯一冲突失败并中止启动
+（有意的硬失败，不做静默改写历史数据），所以清洗是升级前的固定作业。
+脚本不依赖 `active_asset_id` 生成列，迁移前后都能跑；
 H2 文件库需先停服（`scripts/stop.sh`，同库不允许两个进程），驱动默认在 `~/.m2` 里找、也可用 `--h2-jar` 指定；
 MySQL 部署加 `--mysql`，读 `MYSQL_HOST/MYSQL_PORT/MYSQL_USERNAME/MYSQL_PASSWORD/MYSQL_DATABASE`。
 
-### 已修复
+## 设计取舍
 
-1. **并发借出会静默产生两条在借单 —— 已修复（commit 98213f9 + 本轮数据库兜底）**
-   `registerBorrow` 改为条件更新 `UPDATE asset_info SET status='1' WHERE asset_id=? AND status='0'`（`AssetInfoMapper.updateStatusIf`），先拿行锁再插借用单；影响行数为 0 抛 4201 拒绝。回归用例 `AssetFlowServiceTest.并发借出_后到请求条件更新0行_被拒且只落一条在借单`；真实 HTTP 冒烟用两个并发请求打同一资产：一个返回 0、一个返回 4201，该资产在借单仍为 1 条。
-   数据库层兜底：迁移脚本 `V2__borrow_active_unique.sql` 给 `asset_borrow` 加条件生成列 `active_asset_id = CASE WHEN status='0' THEN asset_id ELSE NULL END` 并建唯一索引 `uk_borrow_active`。MySQL 不支持 `UNIQUE ... WHERE`，这里用「生成列 + 唯一索引」等价实现部分唯一：在借行参与唯一、已归还行恒为 NULL 互不冲突，因此同一资产多次借还的历史记录不会被误伤。直接 `INSERT` 第二条在借单会被数据库拒绝。回归用例 `AssetBorrowUniqueConstraintTest` 5 条（绕过服务直插被拒 / 历史多条已归还共存 / 归还后可重借 / 生成列随状态维护 / 不同资产互不影响）。升级已有库前先按上一节「升级前置检查」跑清洗脚本。
+### 单表直写端点不额外加事务
 
-2. **盘点覆盖不全也能结算 / 盘盈是死字段 —— 已修复（commit b6cc3a0）**
-   结算新增覆盖校验 `CheckRules.assertScopeCovered`：范围内资产必须全部出现在明细里，缺少即抛 4203，报文给出范围数、明细数与缺失资产 ID；明细里出现台账不存在的资产记为盘盈写入 `surplus_count`；盘点生成 / 结算 / 删除收敛到 `AssetCheckService`，方法级事务。回归用例：`AssetCheckFinishTest` 3 条覆盖分支 + `AssetCheckServiceTest` 4 条结算分支。真实冒烟：生成明细后再新增一项范围内资产，结算返回 4203「14 项资产在盘点范围内，明细只出现 13 项，缺少 1 项」。
-   **仍未闭环**：盘盈只计数，不生成盘盈资产台账；盘亏 / 毁损也不生成调账或处置单，仍靠线下处理。
+39 个写端点分两类处理（`node scripts/scan-multi-write-endpoints.mjs` 的实测口径）：
 
-3. **多表写操作缺事务 —— 部分修复（commit cba5962 + 本轮导入下沉）**
-   `node scripts/scan-multi-write-endpoints.mjs` 实测（39 个 `@Post/@Put/@Delete` 写端点）：
-   - **Controller 直接写多表的端点：0 个**。原有 3 个（盘点 generate / finish / remove）已收进 `AssetCheckService`。
-   - **16 个写路径经事务 Service**：借出、归还、借用删除、报修、派工、完工、维修删除、调拨、报废审批、资产增改删、盘点生成 / 结算 / 删除，事务在 `AssetFlowService` / `AssetCheckService` 方法上。
-   - **批量导入**：解析、校验、落库与事务边界全部下沉到 `AssetImportService.importCsv`（方法级 `@Transactional(rollbackFor = Exception)`），Controller 只做参数与权限。行级校验失败只记 `failRows`，写库异常整批回滚。
-   - **其余 22 个单表直写端点未加事务**：字典、通知、角色、用户、附件、消息已读等一次只写一张表，中途失败不会留下跨表半提交，加事务收益低。
-   剩余风险：以后新增跨表流程（例如报废联动处置单、盘点差异生成调账单）时必须把事务加在 Service 方法上，并用上面的脚本复查清单。
+- **17 条写路径经 Service**：借出、归还、借用删除、报修、派工、完工、维修删除、调拨、报废审批、
+  资产增改删、盘点生成 / 结算 / 删除、批量导入。其中 16 条的事务声明在 Service 方法上，任何一步失败整笔回滚；
+- **22 个端点由 Controller 直接写单表**（字典、通知、角色、用户、附件、消息已读、盘点单增改与明细核录等），不加事务。
+
+理由是后者不存在跨表半提交：单表一次写失败与整体回滚等价，而挂上事务会多占连接、拉长行锁持有时间，
+在低冲突的热点表上只增加排队。代价是这类端点没有「多语句原子性」的语义，因此新增逻辑时一旦变成写第二张表，
+就必须把事务提到 Service 方法上，不能沿用原写法。改动后用 `node scripts/scan-multi-write-endpoints.mjs`
+复查清单，脚本按端点统计实际写表的数量。
+
+### 盘盈入账先落「未分类」，档案由人工补
+
+盘点能提供的只有「这个编号的实物存在」，原值、分类、购置日期、使用年限都不在盘点信息里。
+所以盘盈补建的台账记录按 0 原值、`未分类` 入账，实盘编号与来源盘点单写进备注，账目上先保证账实一致，
+不替使用部门编造财务数据。代价是盘盈资产需要资产管理员二次完善档案后才能计提折旧；
+若要求入账即完整，应在盘点前先在线下确认原值与分类。
 
 ## 技术栈
 
