@@ -9,7 +9,7 @@ Controller 只做参数与权限，业务规则集中在 Service；资产状态�
 ```mermaid
 flowchart LR
   UI["Vue 3 前端<br/>Element Plus / ECharts"] -->|HTTP · Bearer| C["Controller 层<br/>18 个控制器 · @RequirePerm 按钮级鉴权"]
-  C --> S["Service 层<br/>AssetFlowService 状态机 · DepreService 折旧 · CheckRules 对账"]
+  C --> S["Service 层<br/>AssetFlowService 状态机 · AssetCheckService 盘点 · DepreService 折旧 · CheckRules 对账"]
   S --> M["Mapper 层<br/>MyBatis · 全 #{} 参数化"]
   M --> DB[("H2 / MySQL")]
   S -.-> AI["AI 查询<br/>缓存 → LLM → 关键词"]
@@ -36,9 +36,14 @@ stateDiagram-v2
 
 入库、编辑、调拨都会调 `recalcDepre`：以库内现值重算月折旧与净值，和业务写操作在同一事务内完成，避免「改了原值、净值还是旧的」。支持直线法与双倍余额递减，净值下限 0。
 
-### 3. 对账不变量：账 = 明细之和
+### 3. 对账不变量：账 = 明细之和，且范围必须全覆盖
 
-盘点结算前由 `CheckRules.assertBalanced` 校验四类判定（正常 / 盘亏 / 毁损 / 状态异常）计数之和等于明细总数，不相等直接抛 4203 拒绝结算。判定结果为空或无法识别的明细不会被悄悄吞掉。
+盘点结算前跑两道校验（`CheckRules`）：
+
+- `assertBalanced`：四类判定（正常 / 盘亏 / 毁损 / 状态异常）计数之和等于明细总数，不相等直接抛 4203；
+- `assertScopeCovered`：盘点范围内的资产必须全部出现在明细里，漏盘同样抛 4203 —— 否则「少生成几条明细」也能平账结算，漏掉的资产会从账面上消失。
+
+明细里出现台账不存在的资产记为盘盈写入 `surplus_count`，不再静默丢弃。
 
 ## 其他实现要点
 
@@ -88,7 +93,7 @@ http://localhost:5173 ，`/api` 由 Vite 代理到 8080。构建产物放入 `se
 cd server && mvn test
 ```
 
-5 个测试类、**25 个用例全部通过**（JDK 21 / Maven 3.9.9：`Tests run: 25, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`）。覆盖折旧两种算法、状态机流转与删除守卫、盘点平衡校验、AI 降级链与白名单过滤。
+6 个测试类、**33 个用例全部通过**（JDK 21 / Maven 3.9.9：`Tests run: 33, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`）。覆盖折旧两种算法、状态机流转与删除守卫、并发借出竞争、盘点平衡与范围覆盖校验、盘盈计数、AI 降级链与白名单过滤。
 
 E2E 在 `e2e/`，共 29 个 Playwright 用例：
 
@@ -101,11 +106,25 @@ BASE_URL=http://localhost:8080 npm test
 
 ## 已知问题
 
-代码层面尚未修复，如实列出以免误用：
+上一版列了三条代码缺陷，当前状态与剩余风险如下。回归用例见 `server/src/test/java`，多表写清单用 `node scripts/scan-multi-write-endpoints.mjs` 复查。
 
-1. **并发借出会静默产生两条在借单**。`registerBorrow` 先 `selectById` 校验 `status='0'`，再无条件 `UPDATE asset_info SET status='1' WHERE asset_id=?`；两个请求都能通过校验，各插一条借用记录。修复方向：条件更新（`AND status='0'`）并检查影响行数，或加唯一约束。
-2. **盘点覆盖不全也能结算，且无调账闭环**。结算只校验「四类计数之和 = 明细总数」，不校验明细是否覆盖范围内全部资产；`surplus_count`（盘盈）有字段和 Mapper 写入位，却无任何业务路径赋值，是死字段；盘亏/毁损不生成调账或处置单。
-3. **多表写操作缺事务**。18 个控制器中只有 `AssetFlowService` 一个服务类带 `@Transactional`；其余 41 个写端点直接调 Mapper，中途失败可能半提交。
+### 已修复
+
+1. **并发借出会静默产生两条在借单 —— 已修复（commit 98213f9）**
+   `registerBorrow` 改为条件更新 `UPDATE asset_info SET status='1' WHERE asset_id=? AND status='0'`（`AssetInfoMapper.updateStatusIf`），先拿行锁再插借用单；影响行数为 0 抛 4201 拒绝。回归用例 `AssetFlowServiceTest.并发借出_后到请求条件更新0行_被拒且只落一条在借单`；真实 HTTP 冒烟用两个并发请求打同一资产：一个返回 0、一个返回 4201，该资产在借单仍为 1 条。
+   剩余边界：`asset_borrow` 表没有「同一资产至多一条在借」的唯一约束，绕过本服务直接写库仍可能造出双在借。
+
+2. **盘点覆盖不全也能结算 / 盘盈是死字段 —— 已修复（commit b6cc3a0）**
+   结算新增覆盖校验 `CheckRules.assertScopeCovered`：范围内资产必须全部出现在明细里，缺少即抛 4203，报文给出范围数、明细数与缺失资产 ID；明细里出现台账不存在的资产记为盘盈写入 `surplus_count`；盘点生成 / 结算 / 删除收敛到 `AssetCheckService`，方法级事务。回归用例：`AssetCheckFinishTest` 3 条覆盖分支 + `AssetCheckServiceTest` 4 条结算分支。真实冒烟：生成明细后再新增一项范围内资产，结算返回 4203「14 项资产在盘点范围内，明细只出现 13 项，缺少 1 项」。
+   **仍未闭环**：盘盈只计数，不生成盘盈资产台账；盘亏 / 毁损也不生成调账或处置单，仍靠线下处理。
+
+3. **多表写操作缺事务 —— 部分修复（commit cba5962）**
+   `node scripts/scan-multi-write-endpoints.mjs` 实测（37 个 `@Post/@Put/@Delete` 写端点）：
+   - **Controller 直接写多表的端点：0 个**。原有 3 个（盘点 generate / finish / remove）已收进 `AssetCheckService`。
+   - **13 个流转与盘点写路径经事务 Service**：借出、归还、借用删除、报修、派工、完工、维修删除、调拨、报废审批、资产增改删、盘点三件套，事务在 `AssetFlowService` / `AssetCheckService` 方法上。
+   - **批量导入** `AssetImportController.importCsv` 方法级 `@Transactional(rollbackFor = Exception)`：整批原子，行级校验失败仍只记 `failRows`。
+   - **其余 22 个单表直写端点未加事务**：字典、通知、角色、用户、附件、消息已读等一次只写一张表，中途失败不会留下跨表半提交，加事务收益低。
+   剩余风险：以后新增跨表流程（例如报废联动处置单、盘点差异生成调账单）时必须把事务加在 Service 方法上，并用上面的脚本复查清单。
 
 ## 技术栈
 
