@@ -120,7 +120,7 @@ for (const file of readdirSync(webDir).filter((f) => f.endsWith('Controller.java
       const tx = key && serviceTx.get(key) ? serviceTx.get(key).get(c[2]) === true : null;
       return { service: c[1], method: c[2], tx };
     }).filter((c) => c.service !== 'tokenService'
-      && /^(insert|update|delete|set|add|save|mark|batch|remove|increment|create|reset|register|giveBack|approve|transfer|complete|report|import|dispatch|changePassword)/i.test(c.method));
+      && /^(insert|update|delete|set|add|save|mark|batch|remove|increment|create|reset|register|giveBack|approve|transfer|complete|report|import|dispatch|changePassword|generate|finish|settle)/i.test(c.method));
 
     // 方法/类上的 @Transactional
     const methodTx = /@Transactional\b[^\n]*\n\s*(?:@[^\n]*\n\s*)*(?:public|private|protected)/.test(

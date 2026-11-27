@@ -119,9 +119,9 @@ BASE_URL=http://localhost:8080 npm test
    **仍未闭环**：盘盈只计数，不生成盘盈资产台账；盘亏 / 毁损也不生成调账或处置单，仍靠线下处理。
 
 3. **多表写操作缺事务 —— 部分修复（commit cba5962）**
-   `node scripts/scan-multi-write-endpoints.mjs` 实测（37 个 `@Post/@Put/@Delete` 写端点）：
+   `node scripts/scan-multi-write-endpoints.mjs` 实测（39 个 `@Post/@Put/@Delete` 写端点）：
    - **Controller 直接写多表的端点：0 个**。原有 3 个（盘点 generate / finish / remove）已收进 `AssetCheckService`。
-   - **13 个流转与盘点写路径经事务 Service**：借出、归还、借用删除、报修、派工、完工、维修删除、调拨、报废审批、资产增改删、盘点三件套，事务在 `AssetFlowService` / `AssetCheckService` 方法上。
+   - **15 个流转与盘点写路径经事务 Service**：借出、归还、借用删除、报修、派工、完工、维修删除、调拨、报废审批、资产增改删、盘点生成 / 结算 / 删除，事务在 `AssetFlowService` / `AssetCheckService` 方法上。
    - **批量导入** `AssetImportController.importCsv` 方法级 `@Transactional(rollbackFor = Exception)`：整批原子，行级校验失败仍只记 `failRows`。
    - **其余 22 个单表直写端点未加事务**：字典、通知、角色、用户、附件、消息已读等一次只写一张表，中途失败不会留下跨表半提交，加事务收益低。
    剩余风险：以后新增跨表流程（例如报废联动处置单、盘点差异生成调账单）时必须把事务加在 Service 方法上，并用上面的脚本复查清单。
