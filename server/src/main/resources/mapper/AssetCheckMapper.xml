@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetCheckMapper">
+
+    <sql id="pageCond">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND check_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultType="com.yuanhang.asset.asset.entity.AssetCheck">
+        SELECT * FROM asset_check
+        <include refid="pageCond"/>
+        ORDER BY check_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM asset_check
+        <include refid="pageCond"/>
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.AssetCheck">
+        SELECT * FROM asset_check WHERE check_id = #{checkId}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM asset_check
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="checkId">
+        INSERT INTO asset_check
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            check_name,
+            <if test="checkTime != null">check_time,</if>
+            <if test="departmentId != null">department_id,</if>
+            <if test="scopeCategory != null">scope_category,</if>
+            <if test="checkerId != null">checker_id,</if>
+            <if test="totalCount != null">total_count,</if>
+            <if test="matchedCount != null">matched_count,</if>
+            <if test="missingCount != null">missing_count,</if>
+            <if test="damagedCount != null">damaged_count,</if>
+            <if test="surplusCount != null">surplus_count,</if>
+            <if test="abnormalCount != null">abnormal_count,</if>
+            status,
+            <if test="createBy != null">create_by,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            #{checkName},
+            <if test="checkTime != null">#{checkTime},</if>
+            <if test="departmentId != null">#{departmentId},</if>
+            <if test="scopeCategory != null">#{scopeCategory},</if>
+            <if test="checkerId != null">#{checkerId},</if>
+            <if test="totalCount != null">#{totalCount},</if>
+            <if test="matchedCount != null">#{matchedCount},</if>
+            <if test="missingCount != null">#{missingCount},</if>
+            <if test="damagedCount != null">#{damagedCount},</if>
+            <if test="surplusCount != null">#{surplusCount},</if>
+            <if test="abnormalCount != null">#{abnormalCount},</if>
+            #{status},
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="update">
+        UPDATE asset_check
+        <set>
+            <if test="checkName != null">check_name = #{checkName},</if>
+            <if test="checkTime != null">check_time = #{checkTime},</if>
+            <if test="totalCount != null">total_count = #{totalCount},</if>
+            <if test="matchedCount != null">matched_count = #{matchedCount},</if>
+            <if test="missingCount != null">missing_count = #{missingCount},</if>
+            <if test="damagedCount != null">damaged_count = #{damagedCount},</if>
+            <if test="surplusCount != null">surplus_count = #{surplusCount},</if>
+            <if test="abnormalCount != null">abnormal_count = #{abnormalCount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = CURRENT_TIMESTAMP,
+        </set>
+        WHERE check_id = #{checkId}
+    </update>
+
+    <delete id="deleteByIds">
+        DELETE FROM asset_check WHERE check_id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+</mapper>

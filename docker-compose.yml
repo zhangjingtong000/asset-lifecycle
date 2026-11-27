@@ -1,0 +1,12 @@
+services:
+  asset:
+    build: .
+    container_name: asset-management
+    ports:
+      - "8080:8080"
+    volumes:
+      - asset-data:/app/data          # H2 数据落盘持久化
+    restart: unless-stopped
+
+volumes:
+  asset-data:

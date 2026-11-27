@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.system.mapper.SysMessageMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_message(title, content, type, biz_type, biz_id, receiver, status, create_time)
+        VALUES(#{title}, #{content}, #{type}, #{bizType}, #{bizId}, #{receiver}, #{status}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <select id="selectByReceiver" resultType="com.yuanhang.asset.system.entity.SysMessage">
+        SELECT id, title, content, type, biz_type, biz_id, receiver, status, create_time
+        FROM sys_message
+        WHERE receiver = #{receiver}
+        <if test="unreadOnly">AND status = '0'</if>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countByReceiver" resultType="long">
+        SELECT COUNT(*) FROM sys_message
+        WHERE receiver = #{receiver}
+        <if test="unreadOnly">AND status = '0'</if>
+    </select>
+
+    <update id="markRead">
+        UPDATE sys_message SET status = '1'
+        WHERE receiver = #{receiver} AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="markAllRead">
+        UPDATE sys_message SET status = '1'
+        WHERE receiver = #{receiver} AND status = '0'
+    </update>
+
+    <select id="existsUnread" resultType="long">
+        SELECT COUNT(*) FROM sys_message
+        WHERE receiver = #{receiver} AND biz_type = #{bizType} AND biz_id = #{bizId} AND status = '0'
+    </select>
+</mapper>

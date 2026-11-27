@@ -1,0 +1,39 @@
+# 构建产物
+target/
+dist/
+*.jar
+*.war
+
+# 依赖
+node_modules/
+.m2cache/
+
+# 数据库文件（H2 本地库）
+*.mv.db
+*.trace.db
+*.lock.db
+
+# 日志
+*.log
+logs/
+
+# 办公/归档文档
+*.docx
+*.doc
+*.zip
+
+# 运行时数据与临时文件
+data/
+tmp/
+*.pid
+
+# IDE / 系统
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 环境变量（禁止提交密钥）
+.env
+.env.local

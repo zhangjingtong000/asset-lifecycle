@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetAttachmentMapper">
+
+    <select id="selectByAsset" resultType="com.yuanhang.asset.asset.entity.AssetAttachment">
+        SELECT * FROM asset_attachment WHERE asset_id = #{assetId} ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.AssetAttachment">
+        SELECT * FROM asset_attachment WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO asset_attachment (asset_id, file_name, file_path, file_size, upload_by)
+        VALUES (#{assetId}, #{fileName}, #{filePath}, #{fileSize}, #{uploadBy})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM asset_attachment WHERE id = #{id}
+    </delete>
+
+</mapper>

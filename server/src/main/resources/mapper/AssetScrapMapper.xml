@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetScrapMapper">
+
+    <sql id="pageCond">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (a.asset_name LIKE CONCAT('%', #{keyword}, '%') OR s.scrap_reason LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">AND s.status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultType="com.yuanhang.asset.asset.entity.AssetScrap">
+        SELECT s.*, a.asset_name
+        FROM asset_scrap s
+        LEFT JOIN asset_info a ON s.asset_id = a.asset_id
+        <include refid="pageCond"/>
+        ORDER BY s.scrap_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM asset_scrap s
+        LEFT JOIN asset_info a ON s.asset_id = a.asset_id
+        <include refid="pageCond"/>
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.AssetScrap">
+        SELECT s.*, a.asset_name
+        FROM asset_scrap s
+        LEFT JOIN asset_info a ON s.asset_id = a.asset_id
+        WHERE s.scrap_id = #{scrapId}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM asset_scrap
+    </select>
+
+    <select id="selectByAsset" resultType="com.yuanhang.asset.asset.entity.AssetScrap">
+        SELECT s.*, a.asset_name
+        FROM asset_scrap s
+        LEFT JOIN asset_info a ON s.asset_id = a.asset_id
+        WHERE s.asset_id = #{assetId}
+        ORDER BY s.scrap_id DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="scrapId">
+        INSERT INTO asset_scrap
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            asset_id, scrap_reason,
+            <if test="netValueAtScrap != null">net_value_at_scrap,</if>
+            <if test="scrapValue != null">scrap_value,</if>
+            <if test="applyTime != null">apply_time,</if>
+            status,
+            <if test="createBy != null">create_by,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            #{assetId}, #{scrapReason},
+            <if test="netValueAtScrap != null">#{netValueAtScrap},</if>
+            <if test="scrapValue != null">#{scrapValue},</if>
+            <if test="applyTime != null">#{applyTime},</if>
+            #{status},
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="setApproved">
+        UPDATE asset_scrap
+        SET status = '1', approver_id = #{approverId}, approve_time = CURRENT_TIMESTAMP, update_time = CURRENT_TIMESTAMP
+        WHERE scrap_id = #{scrapId}
+    </update>
+
+    <delete id="deleteByIds">
+        DELETE FROM asset_scrap WHERE scrap_id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+
+    <select id="countPendingByAsset" resultType="long">
+        SELECT COUNT(*) FROM asset_scrap WHERE asset_id = #{assetId} AND status = '0'
+    </select>
+
+</mapper>

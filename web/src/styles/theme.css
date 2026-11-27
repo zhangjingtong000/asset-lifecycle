@@ -1,0 +1,228 @@
+/* ═══════════════════════════════════════════════════
+   资产全生命周期管理系统 — 「墨蓝账本」设计语言 v2
+   冷纸底 × 藏青墨 × 黄铜印记 × 衬线题字 × 等宽编号
+   （与"暖纸墨绿珊瑚"的饮食运营台完全异族）
+   ═══════════════════════════════════════════════════ */
+
+:root {
+  /* ── 色板：藏青账本 ── */
+  --c-navy: #1f3a61;
+  --c-navy-deep: #16294a;
+  --c-navy-soft: #2a4a7a;
+  --c-brass: #b8933d;
+  --c-brass-deep: #96742c;
+  --c-brass-light: #efe3c0;
+  --c-paper: #f4f3ec;
+  --c-paper-2: #eceade;
+  --c-card: #fffdf6;
+  --c-line: #d9d5c3;
+  --c-line-light: #e9e6d8;
+  --c-ink: #1c2a3f;
+  --c-text: #46536b;
+  --c-hint: #8d96a5;
+  --c-green: #2f855a;
+  --c-red: #b54334;
+  --c-amber: #b7791f;
+
+  /* ── 字体三件套 ── */
+  --f-display: 'KaiTi', 'STKaiti', '楷体', 'DFKai-SB', serif;
+  --f-body: -apple-system, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --f-mono: 'Consolas', 'Courier New', monospace;
+
+  /* ── 圆角与阴影（账本：小圆角、纸面阴影） ── */
+  --r-sm: 4px;
+  --r: 8px;
+  --r-lg: 14px;
+  --shadow-1: 0 1px 2px rgba(28, 42, 63, 0.06);
+  --shadow-2: 0 3px 12px rgba(28, 42, 63, 0.09);
+  --shadow-lift: 0 8px 20px rgba(22, 41, 74, 0.16);
+
+  /* ── Element Plus 主色阶对齐 ── */
+  --el-color-primary: #1f3a61;
+  --el-color-primary-light-3: #4a6489;
+  --el-color-primary-light-5: #7589a8;
+  --el-color-primary-light-7: #a1afc4;
+  --el-color-primary-light-8: #bac4d6;
+  --el-color-primary-light-9: #d8dee9;
+  --el-color-primary-dark-2: #16294a;
+  --el-font-family: var(--f-body);
+  --el-border-radius-base: 4px;
+  --el-bg-color-page: var(--c-paper);
+}
+
+html { font-size: 14px; }
+body {
+  font-family: var(--f-body);
+  color: var(--c-ink);
+  background: var(--c-paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 全局细滚动条 */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c9c6b4; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--c-hint); }
+
+/* ══ 账本原子件 ══ */
+
+/* 眉题：小号大写字距，账本页眉 */
+.eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--c-brass);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* 衬线题字 */
+.serif-title {
+  font-family: var(--f-display);
+  font-weight: 700;
+  color: var(--c-ink);
+  letter-spacing: 0.02em;
+}
+
+/* 等宽编号/金额 */
+.mono {
+  font-family: var(--f-mono);
+  font-size: 0.95em;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 票据卡：白纸卡 + 顶部双线（账页装帧线）+ 打孔 */
+.ticket-card {
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-1);
+  position: relative;
+}
+.ticket-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 14px; right: 14px;
+  border-top: 3px double rgba(31, 58, 97, 0.35);
+}
+
+/* 黄铜胶囊按钮 */
+.btn-capsule {
+  background: var(--c-navy);
+  color: #f2ead2;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 20px;
+  cursor: pointer;
+  font-family: var(--f-body);
+  font-size: 0.82rem;
+  transition: background 0.18s ease, transform 0.12s ease;
+}
+.btn-capsule:hover { background: var(--c-navy-soft); }
+.btn-capsule:active { transform: scale(0.97); }
+
+/* 卡片悬浮 */
+.lift { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+
+/* 页面切换过渡 */
+.fade-slide-enter-active,
+.fade-slide-leave-active { transition: opacity 0.16s ease, transform 0.16s ease; }
+.fade-slide-enter-from { opacity: 0; transform: translateY(6px); }
+.fade-slide-leave-to { opacity: 0; }
+
+/* ══ Element Plus 账本化全局覆写 ══ */
+
+/* 卡片：暖纸白卡、细线框 */
+.el-card {
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-1);
+  --el-card-border-color: var(--c-line);
+}
+
+/* 表格：账页风——眉题式表头、发丝线、暖色斑马纹 */
+.el-table {
+  --el-table-border-color: var(--c-line-light);
+  --el-table-header-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  background: transparent;
+}
+.el-table th.el-table__cell {
+  background: transparent;
+  border-bottom: 2px solid var(--c-navy);
+}
+.el-table th .cell {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--c-hint);
+}
+.el-table td.el-table__cell { border-bottom: 1px solid var(--c-line-light); }
+.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: #faf8f0;
+}
+.el-table__row:hover > td.el-table__cell {
+  background: var(--c-brass-light) !important;
+}
+
+/* 缺陷修复 H1：固定列必须不透明，横向滚动时被覆盖的内容不再透出压字 */
+.el-table .el-table-fixed-column--left,
+.el-table .el-table-fixed-column--right {
+  background: var(--c-card);
+}
+.el-table--striped .el-table__body tr.el-table__row--striped td.el-table-fixed-column--left,
+.el-table--striped .el-table__body tr.el-table__row--striped td.el-table-fixed-column--right {
+  background: #faf8f0;
+}
+
+/* 分页器 */
+.el-pagination { --el-pagination-button-disabled-bg-color: transparent; }
+
+/* 弹窗与抽屉：纸色顶栏线 */
+.el-dialog { border-radius: var(--r-lg); }
+.el-dialog__header {
+  border-bottom: 3px double rgba(31, 58, 97, 0.3);
+  margin-right: 0;
+  padding-bottom: 12px;
+}
+.el-dialog__title {
+  font-family: var(--f-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* ══ 深色主题：墨夜账本 ══ */
+html.dark {
+  color-scheme: dark;
+  --c-paper: #10151f;
+  --c-paper-2: #161d2b;
+  --c-card: #1a2230;
+  --c-line: #2b3547;
+  --c-line-light: #232c3c;
+  --c-ink: #e8ecf3;
+  --c-text: #b8c2d4;
+  --c-hint: #7d8aa3;
+  --c-navy: #5b7cb2;
+  --c-navy-deep: #0e1826;
+  --c-navy-soft: #40659b;
+  --c-brass: #d4af5a;
+  --c-brass-deep: #d4af5a;
+  --c-brass-light: #3a3320;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 3px 12px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+html.dark .el-card { border-color: var(--c-line); }
+html.dark .asset-card::before,
+html.dark .ticket-card::before { border-top-color: rgba(212, 175, 90, 0.4); }
+html.dark .el-table th.el-table__cell { border-bottom-color: #5b7cb2; }
+html.dark .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell { background: #18202e; }
+
+/* 卡片进场 stagger */
+.card-in { animation: cardIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

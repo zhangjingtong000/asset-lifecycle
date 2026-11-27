@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetInfoMapper">
+
+    <sql id="pageCond">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (asset_name LIKE CONCAT('%', #{keyword}, '%')
+                OR asset_code LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="category != null and category != ''">AND category = #{category}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultType="com.yuanhang.asset.asset.entity.AssetInfo">
+        SELECT * FROM asset_info
+        <include refid="pageCond"/>
+        ORDER BY asset_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM asset_info
+        <include refid="pageCond"/>
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.AssetInfo">
+        SELECT * FROM asset_info WHERE asset_id = #{assetId}
+    </select>
+
+    <select id="selectByCode" resultType="com.yuanhang.asset.asset.entity.AssetInfo">
+        SELECT * FROM asset_info WHERE asset_code = #{assetCode}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM asset_info
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="assetId">
+        INSERT INTO asset_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            asset_code, asset_name, category,
+            <if test="model != null">model,</if>
+            <if test="specs != null">specs,</if>
+            <if test="purchaseDate != null">purchase_date,</if>
+            <if test="purchasePrice != null">purchase_price,</if>
+            <if test="usefulLife != null">useful_life,</if>
+            <if test="depreciationMethod != null">depreciation_method,</if>
+            <if test="monthlyDepre != null">monthly_depre,</if>
+            <if test="netValue != null">net_value,</if>
+            <if test="departmentId != null">department_id,</if>
+            <if test="custodianId != null">custodian_id,</if>
+            <if test="location != null">location,</if>
+            <if test="qrcodeUrl != null">qrcode_url,</if>
+            status,
+            <if test="createBy != null">create_by,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            #{assetCode}, #{assetName}, #{category},
+            <if test="model != null">#{model},</if>
+            <if test="specs != null">#{specs},</if>
+            <if test="purchaseDate != null">#{purchaseDate},</if>
+            <if test="purchasePrice != null">#{purchasePrice},</if>
+            <if test="usefulLife != null">#{usefulLife},</if>
+            <if test="depreciationMethod != null">#{depreciationMethod},</if>
+            <if test="monthlyDepre != null">#{monthlyDepre},</if>
+            <if test="netValue != null">#{netValue},</if>
+            <if test="departmentId != null">#{departmentId},</if>
+            <if test="custodianId != null">#{custodianId},</if>
+            <if test="location != null">#{location},</if>
+            <if test="qrcodeUrl != null">#{qrcodeUrl},</if>
+            #{status},
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="update">
+        UPDATE asset_info
+        <set>
+            <if test="assetName != null">asset_name = #{assetName},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="model != null">model = #{model},</if>
+            <if test="specs != null">specs = #{specs},</if>
+            <if test="purchaseDate != null">purchase_date = #{purchaseDate},</if>
+            <if test="purchasePrice != null">purchase_price = #{purchasePrice},</if>
+            <if test="usefulLife != null">useful_life = #{usefulLife},</if>
+            <if test="depreciationMethod != null">depreciation_method = #{depreciationMethod},</if>
+            <if test="monthlyDepre != null">monthly_depre = #{monthlyDepre},</if>
+            <if test="netValue != null">net_value = #{netValue},</if>
+            <if test="departmentId != null">department_id = #{departmentId},</if>
+            <if test="custodianId != null">custodian_id = #{custodianId},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = CURRENT_TIMESTAMP,
+        </set>
+        WHERE asset_id = #{assetId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE asset_info SET status = #{status}, update_time = CURRENT_TIMESTAMP
+        WHERE asset_id = #{assetId}
+    </update>
+
+    <delete id="deleteByIds">
+        DELETE FROM asset_info WHERE asset_id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <select id="countByDeptId" resultType="long">
+        SELECT COUNT(*) FROM asset_info WHERE department_id = #{deptId}
+    </select>
+
+    <select id="countByLocation" resultType="long">
+        SELECT COUNT(*) FROM asset_info WHERE location = #{location}
+    </select>
+
+    <select id="countCreatedBetween" resultType="long">
+        SELECT COUNT(*) FROM asset_info
+        WHERE create_time &gt;= #{start} AND create_time &lt; #{end}
+    </select>
+
+    <select id="maxAssetId" resultType="java.lang.Long">
+        SELECT MAX(asset_id) FROM asset_info
+    </select>
+
+    <update id="markChecked">
+        UPDATE asset_info SET last_check_date = #{checkDate}
+        WHERE asset_id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <select id="selectAllActive" resultType="com.yuanhang.asset.asset.entity.AssetInfo">
+        SELECT * FROM asset_info
+        WHERE status != '3'
+        <if test="departmentId != null">AND department_id = #{departmentId}</if>
+        <if test="category != null and category != ''">AND category = #{category}</if>
+        ORDER BY asset_id
+    </select>
+
+</mapper>

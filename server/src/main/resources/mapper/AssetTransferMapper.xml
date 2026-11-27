@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetTransferMapper">
+
+    <select id="selectByAsset" resultType="com.yuanhang.asset.asset.entity.AssetTransfer">
+        SELECT t.*, a.asset_name AS "assetName", d.item_name AS "toDeptName"
+        FROM asset_transfer t
+        LEFT JOIN asset_info a ON t.asset_id = a.asset_id
+        LEFT JOIN asset_dict d ON t.to_dept = d.id AND d.dict_type = 'dept'
+        WHERE t.asset_id = #{assetId}
+        ORDER BY t.id DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO asset_transfer (asset_id, from_dept, to_dept, from_location, to_location, reason, operator)
+        VALUES (#{assetId}, #{fromDept}, #{toDept}, #{fromLocation}, #{toLocation}, #{reason}, #{operator})
+    </insert>
+
+</mapper>

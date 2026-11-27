@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetStatsMapper">
+
+    <select id="overview" resultType="map">
+        SELECT COUNT(*)                                         AS "totalAssets",
+               COALESCE(SUM(CASE WHEN status = '0' THEN 1 ELSE 0 END), 0) AS "inUse",
+               COALESCE(SUM(purchase_price), 0)                 AS "totalValue",
+               COALESCE(SUM(net_value), 0)                      AS "totalNet",
+               COALESCE(SUM(monthly_depre), 0)                  AS "monthlyDepre"
+        FROM asset_info
+    </select>
+
+    <select id="statusDist" resultType="map">
+        SELECT status AS "k", COUNT(*) AS "v"
+        FROM asset_info
+        GROUP BY status
+    </select>
+
+    <select id="categoryDist" resultType="map">
+        SELECT category AS "k", COUNT(*) AS "v", COALESCE(SUM(purchase_price), 0) AS "totalValue"
+        FROM asset_info
+        GROUP BY category
+        ORDER BY COUNT(*) DESC
+    </select>
+
+    <select id="depreTop" resultType="map">
+        SELECT asset_name AS "k", monthly_depre AS "v"
+        FROM asset_info
+        WHERE status != '3'
+        ORDER BY monthly_depre DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="repairRows" resultType="map">
+        SELECT repair_date AS "repairDate", cost AS "cost"
+        FROM asset_repair
+        WHERE repair_date IS NOT NULL
+    </select>
+
+    <select id="borrowRows" resultType="map">
+        SELECT b.expect_return AS "expectReturn", b.status AS "status",
+               a.asset_name AS "assetName", b.purpose AS "purpose",
+               u.nickname AS "borrowerName"
+        FROM asset_borrow b
+        LEFT JOIN asset_info a ON b.asset_id = a.asset_id
+        LEFT JOIN sys_user u ON b.user_id = u.id
+    </select>
+
+    <select id="pendingScrapCount" resultType="long">
+        SELECT COUNT(*) FROM asset_scrap WHERE status = '0'
+    </select>
+
+    <!-- G5 超期借用扫描：条件宽（未归还 + 有预计归还时间），超期窗口在 Java 侧判定 -->
+    <select id="overdueBorrows" resultType="map">
+        SELECT b.borrow_id AS "borrowId", b.expect_return AS "expectReturn",
+               a.asset_name AS "assetName", a.asset_code AS "assetCode",
+               u.nickname AS "borrowerName", u.username AS "borrower"
+        FROM asset_borrow b
+        LEFT JOIN asset_info a ON b.asset_id = a.asset_id
+        LEFT JOIN sys_user u ON b.user_id = u.id
+        WHERE b.status = '0' AND b.expect_return IS NOT NULL
+    </select>
+
+    <!-- G3 保养提醒：SQL 保持方言中立（7 日窗口在 Java 侧过滤），便于 H2/MySQL 双 profile -->
+    <select id="maintenanceDue" resultType="map">
+        SELECT r.repair_id AS "repairId", r.next_maintenance AS "nextMaintenance",
+               a.asset_name AS "assetName", a.asset_code AS "assetCode"
+        FROM asset_repair r
+        LEFT JOIN asset_info a ON r.asset_id = a.asset_id
+        WHERE r.status = '1' AND r.next_maintenance IS NOT NULL
+    </select>
+
+    <!-- N2 增减表 -->
+    <select id="transferCountBetween" resultType="long">
+        SELECT COUNT(*) FROM asset_transfer
+        WHERE create_time &gt;= #{start} AND create_time &lt; #{end}
+    </select>
+
+    <!-- N2 时间归属修正：以审批/完工时点（approve_time / complete_time）计数，后续编辑不再错计 -->
+    <select id="repairDoneBetween" resultType="long">
+        SELECT COUNT(*) FROM asset_repair
+        WHERE status = '1' AND complete_time &gt;= #{start} AND complete_time &lt; #{end}
+    </select>
+
+    <select id="scrapApprovedBetween" resultType="long">
+        SELECT COUNT(*) FROM asset_scrap
+        WHERE status = '1' AND approve_time &gt;= #{start} AND approve_time &lt; #{end}
+    </select>
+
+</mapper>

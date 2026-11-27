@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetDictMapper">
+
+    <select id="selectByType" resultType="com.yuanhang.asset.asset.entity.DictItem">
+        SELECT * FROM asset_dict
+        WHERE dict_type = #{dictType}
+        ORDER BY sort_num, id
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.DictItem">
+        SELECT * FROM asset_dict WHERE id = #{id}
+    </select>
+
+    <select id="selectByTypeAndName" resultType="com.yuanhang.asset.asset.entity.DictItem">
+        SELECT * FROM asset_dict WHERE dict_type = #{dictType} AND item_name = #{itemName}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO asset_dict (dict_type, item_name, remark, sort_num)
+        VALUES (#{dictType}, #{itemName}, #{remark}, #{sortNum})
+    </insert>
+
+    <update id="update">
+        UPDATE asset_dict
+        <set>
+            <if test="itemName != null">item_name = #{itemName},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="sortNum != null">sort_num = #{sortNum},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM asset_dict WHERE id = #{id}
+    </delete>
+
+    <select id="countAssetByCategory" resultType="long">
+        SELECT COUNT(*) FROM asset_info WHERE category = #{itemName}
+    </select>
+
+</mapper>

@@ -1,0 +1,52 @@
+# MySQL 部署 profile：--spring.profiles.active=mysql 启用（需自建库名并先行导入 schema.sql）
+server:
+  port: 8080
+
+spring:
+  application:
+    name: asset-management
+  sql:
+    init:
+      mode: always
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 库名/账号按现场替换；schema.sql 的 DDL 为 MySQL 兼容语法，首次启动自动建表
+    url: jdbc:mysql://localhost:3306/asset_mgmt?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: asset
+    password: "${MYSQL_PASSWORD:}"
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  version: 1.0.0
+  # E12 密钥外置：部署实例必须用环境变量 APP_TOKEN_SECRET 覆盖（禁止沿用默认演示值）
+  token-secret: "${APP_TOKEN_SECRET:}"
+  token-hours: 12
+  security:
+    login-max-fail: 5
+    login-lock-minutes: 10
+    rate:
+      enabled: true
+      login-per-minute: 120
+      write-per-minute: 1200
+    hsts-max-age: 31536000
+  health:
+    disk-min-free-mb: 200
+  schedule:
+    initial-delay-ms: 60000
+    scan-interval-ms: 3600000
+    alert-receiver: admin
+    maintenance-ahead-days: 7
+
+

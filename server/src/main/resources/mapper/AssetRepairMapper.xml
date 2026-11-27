@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetRepairMapper">
+
+    <sql id="pageCond">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (a.asset_name LIKE CONCAT('%', #{keyword}, '%') OR r.fault_desc LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">AND r.status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultType="com.yuanhang.asset.asset.entity.AssetRepair">
+        SELECT r.*, a.asset_name
+        FROM asset_repair r
+        LEFT JOIN asset_info a ON r.asset_id = a.asset_id
+        <include refid="pageCond"/>
+        ORDER BY r.repair_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM asset_repair r
+        LEFT JOIN asset_info a ON r.asset_id = a.asset_id
+        <include refid="pageCond"/>
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.AssetRepair">
+        SELECT r.*, a.asset_name
+        FROM asset_repair r
+        LEFT JOIN asset_info a ON r.asset_id = a.asset_id
+        WHERE r.repair_id = #{repairId}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM asset_repair
+    </select>
+
+    <select id="selectByAsset" resultType="com.yuanhang.asset.asset.entity.AssetRepair">
+        SELECT r.*, a.asset_name
+        FROM asset_repair r
+        LEFT JOIN asset_info a ON r.asset_id = a.asset_id
+        WHERE r.asset_id = #{assetId}
+        ORDER BY r.repair_id DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="repairId">
+        INSERT INTO asset_repair
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            asset_id, fault_desc,
+            <if test="faultLevel != null">fault_level,</if>
+            <if test="dispatchTime != null">dispatch_time,</if>
+            <if test="repairDate != null">repair_date,</if>
+            <if test="cost != null">cost,</if>
+            <if test="repairCompany != null">repair_company,</if>
+            <if test="repairPerson != null">repair_person,</if>
+            <if test="result != null">result,</if>
+            <if test="nextMaintenance != null">next_maintenance,</if>
+            status,
+            <if test="createBy != null">create_by,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            #{assetId}, #{faultDesc},
+            <if test="faultLevel != null">#{faultLevel},</if>
+            <if test="dispatchTime != null">#{dispatchTime},</if>
+            <if test="repairDate != null">#{repairDate},</if>
+            <if test="cost != null">#{cost},</if>
+            <if test="repairCompany != null">#{repairCompany},</if>
+            <if test="repairPerson != null">#{repairPerson},</if>
+            <if test="result != null">#{result},</if>
+            <if test="nextMaintenance != null">#{nextMaintenance},</if>
+            #{status},
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="setCompleted">
+        UPDATE asset_repair
+        SET status = '1', result = #{result}, repair_date = COALESCE(repair_date, CURRENT_TIMESTAMP),
+            complete_time = CURRENT_TIMESTAMP,
+            <if test="nextMaintenance != null">next_maintenance = #{nextMaintenance},</if>
+            <if test="responseHours != null">response_hours = #{responseHours},</if>
+            <if test="repairHours != null">repair_hours = #{repairHours},</if>
+            update_time = CURRENT_TIMESTAMP
+        WHERE repair_id = #{repairId}
+    </update>
+
+    <update id="setDispatched">
+        UPDATE asset_repair
+        SET dispatch_time = CURRENT_TIMESTAMP,
+            <if test="repairPerson != null">repair_person = #{repairPerson},</if>
+            <if test="repairCompany != null">repair_company = #{repairCompany},</if>
+            update_time = CURRENT_TIMESTAMP
+        WHERE repair_id = #{repairId} AND status = '0'
+    </update>
+
+    <delete id="deleteByIds">
+        DELETE FROM asset_repair WHERE repair_id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+</mapper>

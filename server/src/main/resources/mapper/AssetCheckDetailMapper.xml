@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetCheckDetailMapper">
+
+    <select id="selectByCheckId" resultType="com.yuanhang.asset.asset.entity.AssetCheckDetail">
+        SELECT d.*, a.asset_name AS "assetName", a.asset_code AS "assetCode"
+        FROM asset_check_detail d
+        LEFT JOIN asset_info a ON d.asset_id = a.asset_id
+        WHERE d.check_id = #{checkId}
+        ORDER BY d.detail_id
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.AssetCheckDetail">
+        SELECT * FROM asset_check_detail WHERE detail_id = #{detailId}
+    </select>
+
+    <insert id="insertBatch">
+        INSERT INTO asset_check_detail (check_id, asset_id, expected_status, actual_status, result)
+        VALUES
+        <foreach collection="details" item="d" separator=",">
+            (#{d.checkId}, #{d.assetId}, #{d.expectedStatus}, #{d.actualStatus}, #{d.result})
+        </foreach>
+    </insert>
+
+    <update id="updateActual">
+        UPDATE asset_check_detail
+        SET actual_status = #{actualStatus},
+            result = #{result},
+            remark = #{remark}
+        WHERE detail_id = #{detailId}
+    </update>
+
+    <delete id="deleteByCheckId">
+        DELETE FROM asset_check_detail WHERE check_id = #{checkId}
+    </delete>
+
+</mapper>

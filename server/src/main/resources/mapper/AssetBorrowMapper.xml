@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuanhang.asset.asset.mapper.AssetBorrowMapper">
+
+    <sql id="pageCond">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (a.asset_name LIKE CONCAT('%', #{keyword}, '%') OR b.purpose LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">AND b.status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultType="com.yuanhang.asset.asset.entity.AssetBorrow">
+        SELECT b.*, a.asset_name, a.asset_code AS "assetCode", u.nickname AS "borrowerName"
+        FROM asset_borrow b
+        LEFT JOIN asset_info a ON b.asset_id = a.asset_id
+        LEFT JOIN sys_user u ON b.user_id = u.id
+        <include refid="pageCond"/>
+        ORDER BY b.borrow_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM asset_borrow b
+        LEFT JOIN asset_info a ON b.asset_id = a.asset_id
+        <include refid="pageCond"/>
+    </select>
+
+    <select id="selectById" resultType="com.yuanhang.asset.asset.entity.AssetBorrow">
+        SELECT b.*, a.asset_name, a.asset_code AS "assetCode", u.nickname AS "borrowerName"
+        FROM asset_borrow b
+        LEFT JOIN asset_info a ON b.asset_id = a.asset_id
+        LEFT JOIN sys_user u ON b.user_id = u.id
+        WHERE b.borrow_id = #{borrowId}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM asset_borrow
+    </select>
+
+    <select id="selectByAsset" resultType="com.yuanhang.asset.asset.entity.AssetBorrow">
+        SELECT b.*, a.asset_name, a.asset_code AS "assetCode", u.nickname AS "borrowerName"
+        FROM asset_borrow b
+        LEFT JOIN asset_info a ON b.asset_id = a.asset_id
+        LEFT JOIN sys_user u ON b.user_id = u.id
+        WHERE b.asset_id = #{assetId}
+        ORDER BY b.borrow_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="borrowId">
+        INSERT INTO asset_borrow
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            asset_id, user_id,
+            <if test="borrowType != null">borrow_type,</if>
+            borrow_time,
+            <if test="expectReturn != null">expect_return,</if>
+            <if test="purpose != null">purpose,</if>
+            status,
+            <if test="createBy != null">create_by,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            #{assetId}, #{userId},
+            <if test="borrowType != null">#{borrowType},</if>
+            #{borrowTime},
+            <if test="expectReturn != null">#{expectReturn},</if>
+            <if test="purpose != null">#{purpose},</if>
+            #{status},
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="setReturned">
+        UPDATE asset_borrow
+        SET status = '1', actual_return = CURRENT_TIMESTAMP, update_time = CURRENT_TIMESTAMP
+        WHERE borrow_id = #{borrowId}
+    </update>
+
+    <delete id="deleteByIds">
+        DELETE FROM asset_borrow WHERE borrow_id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+</mapper>
