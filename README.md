@@ -110,11 +110,26 @@ BASE_URL=http://localhost:8080 npm test
 
 上一版列了三条代码缺陷，当前状态与剩余风险如下。回归用例见 `server/src/test/java`，多表写清单用 `node scripts/scan-multi-write-endpoints.mjs` 复查。
 
+### 升级前置检查：在借唯一索引（V2）
+
+`V2__borrow_active_unique.sql` 建 `uk_borrow_active` 唯一索引的前提是库里「同一资产至多一条在借记录」。
+已有数据的库在升级前先跑诊断脚本（手工脚本，不接入启动流程）：
+
+```bash
+node scripts/check-active-borrow-dup.mjs          # 只报告：列出有多条在借记录的 asset_id 与 borrow_id，有重复时退出码 1
+node scripts/check-active-borrow-dup.mjs --fix    # 收敛：每个资产保留最早一条，其余标记为已归还（只改 status，不物理删除）
+```
+
+**跳过这一步，库里若已存在同一资产的两条在借记录，V2 建唯一索引会因唯一冲突失败并中止启动**
+（有意的硬失败，不做静默改写历史数据）。脚本不依赖 `active_asset_id` 生成列，迁移前后都能跑；
+H2 文件库需先停服（`scripts/stop.sh`，同库不允许两个进程），驱动默认在 `~/.m2` 里找、也可用 `--h2-jar` 指定；
+MySQL 部署加 `--mysql`，读 `MYSQL_HOST/MYSQL_PORT/MYSQL_USERNAME/MYSQL_PASSWORD/MYSQL_DATABASE`。
+
 ### 已修复
 
 1. **并发借出会静默产生两条在借单 —— 已修复（commit 98213f9 + 本轮数据库兜底）**
    `registerBorrow` 改为条件更新 `UPDATE asset_info SET status='1' WHERE asset_id=? AND status='0'`（`AssetInfoMapper.updateStatusIf`），先拿行锁再插借用单；影响行数为 0 抛 4201 拒绝。回归用例 `AssetFlowServiceTest.并发借出_后到请求条件更新0行_被拒且只落一条在借单`；真实 HTTP 冒烟用两个并发请求打同一资产：一个返回 0、一个返回 4201，该资产在借单仍为 1 条。
-   数据库层兜底：迁移脚本 `V2__borrow_active_unique.sql` 给 `asset_borrow` 加条件生成列 `active_asset_id = CASE WHEN status='0' THEN asset_id ELSE NULL END` 并建唯一索引 `uk_borrow_active`。MySQL 不支持 `UNIQUE ... WHERE`，这里用「生成列 + 唯一索引」等价实现部分唯一：在借行参与唯一、已归还行恒为 NULL 互不冲突，因此同一资产多次借还的历史记录不会被误伤。直接 `INSERT` 第二条在借单会被数据库拒绝。回归用例 `AssetBorrowUniqueConstraintTest` 5 条（绕过服务直插被拒 / 历史多条已归还共存 / 归还后可重借 / 生成列随状态维护 / 不同资产互不影响）。
+   数据库层兜底：迁移脚本 `V2__borrow_active_unique.sql` 给 `asset_borrow` 加条件生成列 `active_asset_id = CASE WHEN status='0' THEN asset_id ELSE NULL END` 并建唯一索引 `uk_borrow_active`。MySQL 不支持 `UNIQUE ... WHERE`，这里用「生成列 + 唯一索引」等价实现部分唯一：在借行参与唯一、已归还行恒为 NULL 互不冲突，因此同一资产多次借还的历史记录不会被误伤。直接 `INSERT` 第二条在借单会被数据库拒绝。回归用例 `AssetBorrowUniqueConstraintTest` 5 条（绕过服务直插被拒 / 历史多条已归还共存 / 归还后可重借 / 生成列随状态维护 / 不同资产互不影响）。升级已有库前先按上一节「升级前置检查」跑清洗脚本。
 
 2. **盘点覆盖不全也能结算 / 盘盈是死字段 —— 已修复（commit b6cc3a0）**
    结算新增覆盖校验 `CheckRules.assertScopeCovered`：范围内资产必须全部出现在明细里，缺少即抛 4203，报文给出范围数、明细数与缺失资产 ID；明细里出现台账不存在的资产记为盘盈写入 `surplus_count`；盘点生成 / 结算 / 删除收敛到 `AssetCheckService`，方法级事务。回归用例：`AssetCheckFinishTest` 3 条覆盖分支 + `AssetCheckServiceTest` 4 条结算分支。真实冒烟：生成明细后再新增一项范围内资产，结算返回 4203「14 项资产在盘点范围内，明细只出现 13 项，缺少 1 项」。
