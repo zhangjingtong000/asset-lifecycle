@@ -9,6 +9,7 @@ import com.yuanhang.asset.common.BizException;
 import com.yuanhang.asset.common.Result;
 import com.yuanhang.asset.security.RequirePerm;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +35,9 @@ import java.util.Set;
  * 表头：资产编号,资产名称,分类,型号,规格,购置日期,购置价格,使用年限(月),折旧方法,数量,存放位置,备注
  * 规则：名称/分类必填且分类须在基础数据中；编号留空自动生成；数量>1 按台拆件（编号追加 -01…）；
  * 单元格内不要使用英文逗号。逐行校验，失败行不打断整体导入。
+ *
+ * <p>一次请求要写 N 行资产（一张表多行），中途出现未捕获异常时不能留下"导入了一半"的台账，
+ * 因此在方法级开启事务；行级业务校验失败仍只记入 failRows，不触发整体回滚。
  */
 @RestController
 @RequestMapping("/asset/info")
@@ -52,6 +56,7 @@ public class AssetImportController {
 
     @PostMapping("/import")
     @RequirePerm("asset:info:add")
+    @Transactional(rollbackFor = Exception.class)
     public Result<Map<String, Object>> importCsv(@RequestParam("file") MultipartFile file,
                                                  HttpServletRequest request) throws IOException {
         if (file == null || file.isEmpty()) {
