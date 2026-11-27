@@ -2,10 +2,9 @@ package com.yuanhang.asset.web;
 
 import com.yuanhang.asset.asset.entity.AssetCheck;
 import com.yuanhang.asset.asset.entity.AssetCheckDetail;
-import com.yuanhang.asset.asset.entity.AssetInfo;
 import com.yuanhang.asset.asset.mapper.AssetCheckDetailMapper;
 import com.yuanhang.asset.asset.mapper.AssetCheckMapper;
-import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
+import com.yuanhang.asset.asset.service.AssetCheckService;
 import com.yuanhang.asset.asset.service.CheckRules;
 import com.yuanhang.asset.common.BizException;
 import com.yuanhang.asset.common.ErrorCode;
@@ -24,9 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,13 +33,13 @@ public class AssetCheckController {
 
     private final AssetCheckMapper checkMapper;
     private final AssetCheckDetailMapper detailMapper;
-    private final AssetInfoMapper assetInfoMapper;
+    private final AssetCheckService checkService;
 
     public AssetCheckController(AssetCheckMapper checkMapper, AssetCheckDetailMapper detailMapper,
-                                AssetInfoMapper assetInfoMapper) {
+                                AssetCheckService checkService) {
         this.checkMapper = checkMapper;
         this.detailMapper = detailMapper;
-        this.assetInfoMapper = assetInfoMapper;
+        this.checkService = checkService;
     }
 
     @GetMapping("/list")
@@ -83,10 +80,7 @@ public class AssetCheckController {
     @RequirePerm("asset:check:remove")
     public Result<Void> remove(@PathVariable String ids) {
         List<Long> idList = Arrays.stream(ids.split(",")).map(Long::valueOf).toList();
-        for (Long id : idList) {
-            detailMapper.deleteByCheckId(id);
-        }
-        checkMapper.deleteByIds(idList);
+        checkService.remove(idList);
         return Result.ok();
     }
 
@@ -94,54 +88,7 @@ public class AssetCheckController {
     @PostMapping("/{id}/generate")
     @RequirePerm("asset:check:edit")
     public Result<Map<String, Object>> generate(@PathVariable Long id) {
-        AssetCheck check = mustGet(id);
-        if (!"0".equals(check.getStatus())) {
-            throw new BizException(400, "盘点单已完成，不能重新生成明细");
-        }
-        List<AssetInfo> assets = assetInfoMapper.selectAllActive(check.getDepartmentId(), check.getScopeCategory());
-        List<AssetCheckDetail> details = new ArrayList<>();
-        for (AssetInfo a : assets) {
-            AssetCheckDetail d = new AssetCheckDetail();
-            d.setCheckId(id);
-            d.setAssetId(a.getAssetId());
-            d.setExpectedStatus(STATUS_TEXT.getOrDefault(a.getStatus(), "在用"));
-            d.setActualStatus(d.getExpectedStatus());
-            d.setResult("正常");
-            details.add(d);
-        }
-        detailMapper.deleteByCheckId(id);
-        if (!details.isEmpty()) {
-            detailMapper.insertBatch(details);
-        }
-
-        AssetCheck patch = new AssetCheck();
-        patch.setCheckId(id);
-        patch.setTotalCount(details.size());
-        checkMapper.update(patch);
-
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("generated", details.size());
-        out.put("scope", scopeText(check));
-        return Result.ok(out);
-    }
-
-    private String scopeText(AssetCheck check) {
-        String cat = check.getScopeCategory() == null || check.getScopeCategory().isBlank() ? null : check.getScopeCategory();
-        String dept = check.getDepartmentId() == null ? null : String.valueOf(check.getDepartmentId());
-        if (cat == null && dept == null) {
-            return "全部资产";
-        }
-        StringBuilder sb = new StringBuilder();
-        if (dept != null) {
-            sb.append("部门#").append(dept);
-        }
-        if (cat != null) {
-            if (sb.length() > 0) {
-                sb.append(" / ");
-            }
-            sb.append("分类 ").append(cat);
-        }
-        return sb.toString();
+        return Result.ok(checkService.generate(id));
     }
 
     @GetMapping("/{id}/details")
@@ -170,49 +117,11 @@ public class AssetCheckController {
         return Result.ok();
     }
 
-    /** 完成盘点：按明细汇总差异并关闭盘点单（分类计数之和 == 明细总数） */
+    /** 完成盘点：按明细汇总差异并关闭盘点单（四类计数之和 == 明细总数，且范围必须全覆盖） */
     @PutMapping("/{id}/finish")
     @RequirePerm("asset:check:edit")
     public Result<AssetCheck> finish(@PathVariable Long id) {
-        AssetCheck check = mustGet(id);
-        if (!"0".equals(check.getStatus())) {
-            throw new BizException(400, "盘点单已完成");
-        }
-        List<AssetCheckDetail> details = detailMapper.selectByCheckId(id);
-        int matched = 0;
-        int missing = 0;
-        int damaged = 0;
-        int abnormal = 0;
-        for (AssetCheckDetail d : details) {
-            switch (String.valueOf(d.getResult())) {
-                case CheckRules.R_MATCH -> matched++;
-                case CheckRules.R_MISSING -> missing++;
-                case CheckRules.R_DAMAGED -> damaged++;
-                case CheckRules.R_ABNORMAL -> abnormal++;
-                default -> { }
-            }
-        }
-        // 结算前不变量：四类判定之和必须等于明细总数（有明细判定为 null/未知值时不放行）
-        CheckRules.assertBalanced(details.size(), matched, missing, damaged, abnormal);
-        AssetCheck patch = new AssetCheck();
-        patch.setCheckId(id);
-        patch.setTotalCount(details.size());
-        patch.setMatchedCount(matched);
-        patch.setMissingCount(missing);
-        patch.setDamagedCount(damaged);
-        patch.setAbnormalCount(abnormal);
-        patch.setSurplusCount(0);
-        patch.setStatus("1");
-        checkMapper.update(patch);
-
-        // N5：本次盘点覆盖到的资产回写"最近盘点日期"
-        if (!details.isEmpty()) {
-            List<Long> assetIds = details.stream().map(AssetCheckDetail::getAssetId).toList();
-            String checkDate = check.getCheckTime() == null
-                    ? java.time.LocalDate.now().toString() : check.getCheckTime().toString();
-            assetInfoMapper.markChecked(assetIds, checkDate);
-        }
-        return Result.ok(checkMapper.selectById(id));
+        return Result.ok(checkService.finish(id));
     }
 
     private AssetCheck mustGet(Long id) {
@@ -222,8 +131,4 @@ public class AssetCheckController {
         }
         return check;
     }
-
-    private static final Map<String, String> STATUS_TEXT = Map.of(
-            "0", "在用", "1", "借出", "2", "维修中"
-    );
 }

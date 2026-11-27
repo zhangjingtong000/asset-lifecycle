@@ -5,6 +5,8 @@ import com.yuanhang.asset.common.BizException;
 import com.yuanhang.asset.common.ErrorCode;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -49,5 +51,31 @@ class AssetCheckFinishTest {
     @Test
     void 空盘点单_零条明细_放行() {
         assertDoesNotThrow(() -> CheckRules.assertBalanced(0, 0, 0, 0, 0));
+    }
+
+    // ── 覆盖率校验：范围资产必须全部出现在明细里 ──
+
+    @Test
+    void 范围资产全部出现在明细_放行且无盘盈() {
+        assertTrue(CheckRules.assertScopeCovered(List.of(1L, 2L, 3L), List.of(3L, 2L, 1L)).isEmpty());
+        // 空范围 + 空明细同样放行（新建的盘点单尚未生成明细时不应误报）
+        assertTrue(CheckRules.assertScopeCovered(List.of(), List.of()).isEmpty());
+    }
+
+    @Test
+    void 明细漏了范围内资产_覆盖不全_拒绝结算() {
+        BizException e = assertThrows(BizException.class,
+                () -> CheckRules.assertScopeCovered(List.of(1L, 2L, 3L), List.of(1L, 2L)));
+        assertEquals(ErrorCode.CHECK_INCONSISTENT, e.getCode());
+        assertTrue(e.getMessage().contains("盘点覆盖不全"));
+        assertTrue(e.getMessage().contains("3 项"));
+        assertTrue(e.getMessage().contains("缺少 1 项"));
+        assertTrue(e.getMessage().contains("3")); // 缺失资产的 ID 出现在报文里
+    }
+
+    @Test
+    void 明细出现范围外资产_作为盘盈候选返回而不是报错() {
+        List<Long> surplus = CheckRules.assertScopeCovered(List.of(1L, 2L), List.of(1L, 2L, 99L));
+        assertEquals(List.of(99L), surplus);
     }
 }

@@ -57,4 +57,57 @@ public class CheckRules {
                             + "请先补齐这些明细的核录，再完成盘点。");
         }
     }
+
+    /**
+     * 结算前的覆盖率校验：盘点范围内的资产必须全部出现在明细里。
+     *
+     * <p>只校验「四类判定之和 = 明细总数」是不够的：少生成、少录几条明细，四类之和照样
+     * 等于明细总数，盘点单会以「平账」结算，漏盘的那部分资产就从账面上消失了。
+     *
+     * @param scopeAssetIds  盘点范围（未报废资产）的资产 ID
+     * @param detailAssetIds 明细中出现的资产 ID
+     * @return 明细中出现、但不在范围内的资产 ID（候选盘盈，调用方还需判断该资产在台账中是否存在）
+     * @throws BizException 范围内有资产未出现在明细中（错误码 4203）
+     */
+    public static java.util.List<Long> assertScopeCovered(java.util.Collection<Long> scopeAssetIds,
+                                                          java.util.Collection<Long> detailAssetIds) {
+        java.util.Set<Long> scope = new java.util.LinkedHashSet<>();
+        if (scopeAssetIds != null) {
+            for (Long id : scopeAssetIds) {
+                if (id != null) {
+                    scope.add(id);
+                }
+            }
+        }
+        java.util.Set<Long> detail = new java.util.LinkedHashSet<>();
+        if (detailAssetIds != null) {
+            for (Long id : detailAssetIds) {
+                if (id != null) {
+                    detail.add(id);
+                }
+            }
+        }
+        java.util.List<Long> uncovered = new java.util.ArrayList<>();
+        for (Long id : scope) {
+            if (!detail.contains(id)) {
+                uncovered.add(id);
+            }
+        }
+        if (!uncovered.isEmpty()) {
+            String sample = uncovered.stream().limit(5).map(String::valueOf)
+                    .collect(java.util.stream.Collectors.joining("、"));
+            throw new BizException(ErrorCode.CHECK_INCONSISTENT,
+                    "盘点覆盖不全：" + scope.size() + " 项资产在盘点范围内，明细只出现 "
+                            + detail.size() + " 项，缺少 " + uncovered.size()
+                            + " 项（资产ID " + sample + (uncovered.size() > 5 ? " 等" : "") + "）。"
+                            + "请重新生成明细或补齐未盘资产后再结算。");
+        }
+        java.util.List<Long> outOfScope = new java.util.ArrayList<>();
+        for (Long id : detail) {
+            if (!scope.contains(id)) {
+                outOfScope.add(id);
+            }
+        }
+        return outOfScope;
+    }
 }
