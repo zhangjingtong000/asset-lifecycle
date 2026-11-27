@@ -107,6 +107,12 @@
         WHERE asset_id = #{assetId}
     </update>
 
+    <!-- 条件更新：并发流转时由数据库行锁保证只有一个事务能命中，影响行数 0 即竞争失败 -->
+    <update id="updateStatusIf">
+        UPDATE asset_info SET status = #{status}, update_time = CURRENT_TIMESTAMP
+        WHERE asset_id = #{assetId} AND status = #{expected}
+    </update>
+
     <delete id="deleteByIds">
         DELETE FROM asset_info WHERE asset_id IN
         <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>

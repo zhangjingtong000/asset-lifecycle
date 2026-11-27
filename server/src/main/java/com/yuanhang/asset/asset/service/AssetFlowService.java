@@ -9,6 +9,7 @@ import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
 import com.yuanhang.asset.asset.mapper.AssetRepairMapper;
 import com.yuanhang.asset.asset.mapper.AssetScrapMapper;
 import com.yuanhang.asset.common.BizException;
+import com.yuanhang.asset.common.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -122,15 +123,31 @@ public class AssetFlowService {
         }
     }
 
+    /**
+     * 借出：状态机前置校验 + 条件更新（CAS）锁定资产，落锁成功后才插借用单。
+     *
+     * <p>并发下两个请求都会通过 {@code status='0'} 的前置校验，真正决胜的是条件更新：
+     * 数据库行锁保证只有一个事务能把 0 改成 1，后到者影响行数为 0。此处必须抛业务异常拒绝，
+     * 否则两个请求各插一条借用记录，同一资产就有两条在借单。
+     */
     @Transactional
     public void registerBorrow(AssetBorrow borrow, String operator) {
         AssetInfo asset = mustGetAsset(borrow.getAssetId());
         requireStatus(asset, "0", "借用");
+        // 先条件更新拿锁（在插单之前），影响行数为 0 说明状态已被并发请求抢走
+        int affected = assetInfoMapper.updateStatusIf(asset.getAssetId(), "1", "0");
+        if (affected == 0) {
+            AssetInfo latest = assetInfoMapper.selectById(asset.getAssetId());
+            String latestText = latest == null ? "已删除"
+                    : STATUS_TEXT.getOrDefault(String.valueOf(latest.getStatus()), String.valueOf(latest.getStatus()));
+            throw new BizException(ErrorCode.STATE_CONFLICT,
+                    "借用失败：资产「" + asset.getAssetName() + "」当前为【" + latestText
+                            + "】，已被其他操作抢先借出或变更，仅【在用】状态可借用，请刷新后重试");
+        }
         borrow.setBorrowTime(LocalDateTime.now());
         borrow.setStatus("0");
         borrow.setCreateBy(operator);
         borrowMapper.insert(borrow);
-        assetInfoMapper.updateStatus(asset.getAssetId(), "1");
     }
 
     @Transactional

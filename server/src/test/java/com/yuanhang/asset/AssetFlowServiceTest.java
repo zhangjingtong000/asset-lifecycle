@@ -12,6 +12,7 @@ import com.yuanhang.asset.asset.mapper.AssetTransferMapper;
 import com.yuanhang.asset.asset.service.AssetFlowService;
 import com.yuanhang.asset.asset.service.DepreService;
 import com.yuanhang.asset.common.BizException;
+import com.yuanhang.asset.common.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,11 +72,38 @@ class AssetFlowServiceTest {
     @Test
     void 在用资产可借出且状态置借出() {
         when(assetInfoMapper.selectById(1L)).thenReturn(asset("0"));
+        when(assetInfoMapper.updateStatusIf(1L, "1", "0")).thenReturn(1);
         AssetBorrow b = new AssetBorrow();
         b.setAssetId(1L);
         service.registerBorrow(b, "tester");
         verify(borrowMapper).insert(any(AssetBorrow.class));
-        verify(assetInfoMapper).updateStatus(1L, "1");
+        // 状态变更走条件更新（expected=0），不再是无条件 UPDATE
+        verify(assetInfoMapper).updateStatusIf(1L, "1", "0");
+    }
+
+    /**
+     * 并发借出回归：两个请求都读到 status='0'（都能通过前置校验），
+     * 但只有第一个请求的条件更新命中 1 行；第二个命中 0 行，必须被拒。
+     * 这里用两次连续调用模拟竞争（等价于两个线程依次抢锁）。
+     */
+    @Test
+    void 并发借出_后到请求条件更新0行_被拒且只落一条在借单() {
+        // 两次前置 selectById 都看到「在用」，CAS 失败后复查看到「借出」
+        when(assetInfoMapper.selectById(1L))
+                .thenReturn(asset("0"), asset("0"), asset("1"));
+        when(assetInfoMapper.updateStatusIf(1L, "1", "0")).thenReturn(1, 0);
+
+        AssetBorrow first = new AssetBorrow();
+        first.setAssetId(1L);
+        service.registerBorrow(first, "tester");
+
+        AssetBorrow second = new AssetBorrow();
+        second.setAssetId(1L);
+        BizException e = assertThrows(BizException.class, () -> service.registerBorrow(second, "tester"));
+        assertEquals(ErrorCode.STATE_CONFLICT, e.getCode());
+        assertTrue(e.getMessage().contains("借出"));
+
+        verify(borrowMapper, times(1)).insert(any(AssetBorrow.class));
     }
 
     @Test
