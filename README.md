@@ -8,7 +8,7 @@ Controller 只做参数与权限，业务规则集中在 Service；资产状态�
 
 ```mermaid
 flowchart LR
-  UI["Vue 3 前端<br/>Element Plus / ECharts"] -->|HTTP · Bearer| C["Controller 层<br/>14 个控制器 · @RequirePerm 按钮级鉴权"]
+  UI["Vue 3 前端<br/>Element Plus / ECharts"] -->|HTTP · Bearer| C["Controller 层<br/>18 个控制器 · @RequirePerm 按钮级鉴权"]
   C --> S["Service 层<br/>AssetFlowService 状态机 · DepreService 折旧 · CheckRules 对账"]
   S --> M["Mapper 层<br/>MyBatis · 全 #{} 参数化"]
   M --> DB[("H2 / MySQL")]
@@ -105,7 +105,7 @@ BASE_URL=http://localhost:8080 npm test
 
 1. **并发借出会静默产生两条在借单**。`registerBorrow` 先 `selectById` 校验 `status='0'`，再无条件 `UPDATE asset_info SET status='1' WHERE asset_id=?`；两个请求都能通过校验，各插一条借用记录。修复方向：条件更新（`AND status='0'`）并检查影响行数，或加唯一约束。
 2. **盘点覆盖不全也能结算，且无调账闭环**。结算只校验「四类计数之和 = 明细总数」，不校验明细是否覆盖范围内全部资产；`surplus_count`（盘盈）有字段和 Mapper 写入位，却无任何业务路径赋值，是死字段；盘亏/毁损不生成调账或处置单。
-3. **多表写操作缺事务**。14 个 Controller 中只有 `AssetFlowService` 带 `@Transactional`；其余约 38 个写端点直接调 Mapper，中途失败可能半提交。
+3. **多表写操作缺事务**。18 个控制器中只有 `AssetFlowService` 一个服务类带 `@Transactional`；其余 41 个写端点直接调 Mapper，中途失败可能半提交。
 
 ## 技术栈
 
