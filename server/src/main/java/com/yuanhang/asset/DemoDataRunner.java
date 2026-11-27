@@ -184,7 +184,7 @@ public class DemoDataRunner implements ApplicationRunner {
         menu(17L, 7L, "操作日志", "/system/operlog", "system:operlog:list", "C", 4);
         menu(11L, 0L, "通知公告", "/biz", "", "M", 3);
         menu(12L, 11L, "公告管理", "/biz/notice", "biz:notice:list", "C", 1);
-        // 按钮级权限（F 型）：修复——非 admin 角色的写操作靠这些行放行
+        // 按钮级权限：非 admin 角色的写操作靠这些行放行
         button(101L, 2L, "资产新增", "asset:info:add");
         button(102L, 2L, "资产编辑", "asset:info:edit");
         button(103L, 2L, "资产删除", "asset:info:remove");

@@ -33,7 +33,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 状态机单测。
+ * 状态机单测：覆盖状态机核心逻辑。
  * 不变量：0 在用 / 1 借出 / 2 维修中 / 3 已报废；非法状态操作必须给出可读拒绝。
  */
 class AssetFlowServiceTest {

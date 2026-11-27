@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { ADMIN, USER, API_BASE, login, attachWatchers, apiToken, apiList, cleanup, TAG, apiAddAsset } from './_shared.js'
 
-/* 复审修复批次的覆盖补强：三页零断言 + 权限写矩阵回归 */
+/* 覆盖补强：三页零断言 + 权限写矩阵回归 */
 
 test('C12 借用单打印页（一式两联 + 签字栏）', async ({ page }) => {
   const issues = []
@@ -60,14 +60,14 @@ test('C15 权限矩阵：资产管理员可写、普通员工只读、PUT 不能
     const assets = await apiList(admin, '/asset/info', code)
     const assetId = assets[0].assetId
 
-    // 修复回归：资产管理员的写操作放行
+    // 回归：资产管理员的写操作放行
     const borrow = await request.post(`${API_BASE}/asset/borrow`, {
       headers: { Authorization: `Bearer ${keeper}` },
       data: { assetId, userId: 2, purpose: 'C15 权限回归' }
     })
     expect((await borrow.json()).code).toBe(0)
 
-    // 修复回归：PUT 直改 status 被剥离（借出状态不得被覆盖成已报废）
+    // 回归：PUT 直改 status 被剥离（借出状态不得被覆盖成已报废）
     await request.put(`${API_BASE}/asset/info`, {
       headers: { Authorization: `Bearer ${keeper}` },
       data: { assetId, status: '3' }
@@ -75,7 +75,7 @@ test('C15 权限矩阵：资产管理员可写、普通员工只读、PUT 不能
     const after = await apiList(admin, '/asset/info', code)
     expect(after[0].status).toBe('1')
 
-    // 修复回归：引用中的地点禁改名
+    // 回归：引用中的地点禁改名
     const locs = await (await fetch(`${API_BASE}/asset/dict/location`, {
       headers: { Authorization: `Bearer ${admin}` }
     })).json()

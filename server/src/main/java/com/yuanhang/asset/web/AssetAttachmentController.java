@@ -92,7 +92,7 @@ public class AssetAttachmentController {
         return Result.ok(att);
     }
 
-    /** 附件下载 / 预览 */
+    /** 附件下载 / 预览：任何登录用户还须具备台账读权限 */
     @GetMapping("/{id}/download")
     @RequirePerm("asset:info:list")
     public void download(@PathVariable Long id, HttpServletResponse response) throws IOException {

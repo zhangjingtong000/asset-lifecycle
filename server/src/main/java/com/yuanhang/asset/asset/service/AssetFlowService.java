@@ -179,7 +179,7 @@ public class AssetFlowService {
     }
 
     /** 删除维修记录：未完结的记录删除后资产必须复位在用（与借用删除同规） */
-    /** 删除资产守卫——借用中/维修中/待审批报废的资产必须先走完流程 */
+    /** 删除资产守卫：借用中/维修中/待审批报废的资产必须先走完流程 */
     @Transactional
     public void removeAssets(java.util.List<Long> ids) {
         for (Long id : ids) {
