@@ -60,7 +60,7 @@ http://localhost:5173 ，`/api` 由 Vite 代理到 8080；构建产物放进 `se
 
 ### Docker
 
-先在 `server` 下 `mvn package`，再回项目根执行 `docker compose up --build`。H2 数据落在 `asset-data` 卷，容器重建不丢。
+项目根执行 `docker compose up --build` 即可：Dockerfile 是多阶段构建，镜像内用 Maven 打包再换成 JRE 运行，干净 clone 不需要本地装 Maven 或先手工打 jar。H2 数据落在 `asset-data` 卷，容器重建不丢。
 
 ### 测试
 

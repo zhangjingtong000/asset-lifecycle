@@ -1,0 +1,10 @@
+# 构建上下文瘦身：镜像内自行编译，不需要本地 target、依赖与运行期数据
+.git
+**/target/
+**/node_modules/
+web/dist/
+data/
+tmp/
+*.log
+e2e/report/
+e2e/test-results/
