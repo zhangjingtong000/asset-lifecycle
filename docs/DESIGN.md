@@ -88,7 +88,10 @@ README 讲「是什么、怎么跑」，这里讲「为什么这样设计」。�
   行级校验失败只记 `failRows`，写库异常整批回滚
 - **零注入面**：全部 SQL 走 `#{}` 参数化，无字符串拼接
 - **schema 迁移**：`SchemaMigrationRunner` 按版本顺序执行
-  `db/migration/V*__*.sql`，已执行版本记录 SHA-256，脚本内容变更会拒绝启动
+  `db/migration/V*__*.sql`，已执行版本记录 SHA-256，脚本内容变更会拒绝启动。
+  `schema.sql` 写的是「基线 + 全部迁移」的最终态（含 V2 的条件生成列与
+  `uk_borrow_active` 唯一索引），只导入 schema.sql 的离线库也有约束；Runner 在
+  启动时用 JDBC 元数据确认约束确实在库，效果已存在就只登记版本、不重复执行 V2
 
 ## 升级与迁移
 

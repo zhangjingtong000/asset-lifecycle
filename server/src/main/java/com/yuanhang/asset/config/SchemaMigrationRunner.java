@@ -17,6 +17,7 @@ import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -71,6 +72,12 @@ public class SchemaMigrationRunner implements ApplicationRunner {
                     }
                     continue;
                 }
+                if (coveredByFinalStateSchema(connection, version)) {
+                    // 新库/离线库由 schema.sql 直接建成最终态：脚本效果已存在，只登记版本，不重复执行
+                    log.info("== schema 迁移：{} 已由 schema.sql 建成最终态，登记版本后跳过 ==", script.getFilename());
+                    record(connection, version, script.getFilename(), checksum);
+                    continue;
+                }
                 log.info("== schema 迁移：应用 {}({}) ==", script.getFilename(), version);
                 ScriptUtils.executeSqlScript(connection, new EncodedResource(script, StandardCharsets.UTF_8));
                 record(connection, version, script.getFilename(), checksum);
@@ -81,6 +88,67 @@ public class SchemaMigrationRunner implements ApplicationRunner {
             log.error("== schema 迁移失败，启动中止：{} ==", e.getMessage(), e);
             throw new IllegalStateException("schema 迁移失败（错误码 " + ErrorCode.MIGRATION_FAILED + "）: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * 判断脚本要产生的效果是否已由 {@code schema.sql} 的最终态建好。
+     *
+     * <p>{@code schema.sql} 写的是"基线 + 全部迁移"后的最终态，所以新库（以及只导入过 schema.sql
+     * 的离线库）启动时，V2 的 {@code ADD COLUMN active_asset_id} 会因列已存在而中止启动。
+     * 这里用 JDBC 元数据确认"条件生成列 + 唯一索引"确实都在，才只登记版本；
+     * 只要缺一项就照常执行脚本（旧库仍走正常的迁移路径）。
+     */
+    private boolean coveredByFinalStateSchema(Connection connection, String version) throws Exception {
+        if (!"2".equals(version)) {
+            return false;
+        }
+        String table = actualTableName(connection, "asset_borrow");
+        if (table == null) {
+            return false;
+        }
+        return hasColumn(connection, table, "ACTIVE_ASSET_ID")
+                && hasUniqueIndexOn(connection, table, "ACTIVE_ASSET_ID");
+    }
+
+    /** 元数据里的表名大小写随数据库而异（H2 大写、MySQL 按建表语句），先解析出真实名字。 */
+    private String actualTableName(Connection connection, String wanted) throws Exception {
+        try (ResultSet rs = connection.getMetaData().getTables(
+                connection.getCatalog(), connection.getSchema(), null, new String[]{"TABLE"})) {
+            while (rs.next()) {
+                String name = rs.getString("TABLE_NAME");
+                if (name != null && name.equalsIgnoreCase(wanted)) {
+                    return name;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean hasColumn(Connection connection, String table, String column) throws Exception {
+        try (ResultSet rs = connection.getMetaData().getColumns(
+                connection.getCatalog(), connection.getSchema(), table, null)) {
+            while (rs.next()) {
+                String name = rs.getString("COLUMN_NAME");
+                if (name != null && name.equalsIgnoreCase(column)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** 唯一性按"索引列里含目标列"判定，不依赖索引名。 */
+    private boolean hasUniqueIndexOn(Connection connection, String table, String column) throws Exception {
+        try (ResultSet rs = connection.getMetaData().getIndexInfo(
+                connection.getCatalog(), connection.getSchema(), table, true, true)) {
+            while (rs.next()) {
+                String name = rs.getString("COLUMN_NAME");
+                if (name != null && name.equalsIgnoreCase(column) && !rs.getBoolean("NON_UNIQUE")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void ensureVersionTable(Connection connection) throws Exception {
