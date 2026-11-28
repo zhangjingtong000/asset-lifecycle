@@ -52,7 +52,7 @@
         SELECT COUNT(*) FROM asset_scrap WHERE status = '0'
     </select>
 
-    <!-- G5 超期借用扫描：条件宽（未归还 + 有预计归还时间），超期窗口在 Java 侧判定 -->
+    <!-- 超期借用扫描：条件宽（未归还 + 有预计归还时间），超期窗口在 Java 侧判定 -->
     <select id="overdueBorrows" resultType="map">
         SELECT b.borrow_id AS "borrowId", b.expect_return AS "expectReturn",
                a.asset_name AS "assetName", a.asset_code AS "assetCode",
@@ -63,7 +63,7 @@
         WHERE b.status = '0' AND b.expect_return IS NOT NULL
     </select>
 
-    <!-- G3 保养提醒：SQL 保持方言中立（7 日窗口在 Java 侧过滤），便于 H2/MySQL 双 profile -->
+    <!-- 保养提醒：SQL 保持方言中立（7 日窗口在 Java 侧过滤），便于 H2/MySQL 双 profile -->
     <select id="maintenanceDue" resultType="map">
         SELECT r.repair_id AS "repairId", r.next_maintenance AS "nextMaintenance",
                a.asset_name AS "assetName", a.asset_code AS "assetCode"
@@ -72,13 +72,13 @@
         WHERE r.status = '1' AND r.next_maintenance IS NOT NULL
     </select>
 
-    <!-- N2 增减表 -->
+    <!-- 增减表 -->
     <select id="transferCountBetween" resultType="long">
         SELECT COUNT(*) FROM asset_transfer
         WHERE create_time &gt;= #{start} AND create_time &lt; #{end}
     </select>
 
-    <!-- N2 时间归属修正：以审批/完工时点（approve_time / complete_time）计数，后续编辑不再错计 -->
+    <!-- 时间归属修正：以审批/完工时点（approve_time / complete_time）计数，后续编辑不再错计 -->
     <select id="repairDoneBetween" resultType="long">
         SELECT COUNT(*) FROM asset_repair
         WHERE status = '1' AND complete_time &gt;= #{start} AND complete_time &lt; #{end}

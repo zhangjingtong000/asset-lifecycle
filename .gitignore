@@ -38,15 +38,8 @@ Thumbs.db
 .env
 .env.local
 
-# 本地开发/评审时随手生成的过程报告（修复记录、构建记录、打磨记录等），
-# 只是工作草稿，不入库；列在这里防止误提交。
-FIX-REPORT.md
-FIX2-REPORT.md
-BUILD-REPORT.md
-DOC-FIX-REPORT.md
-MOT-REPORT.md
-POLISH-REPORT.md
-REBUILD-REPORT.md
+# 本地开发时随手生成的过程报告（修复、构建、评审记录等）只是工作草稿，不入库。
+*-REPORT.md
 
 # Playwright 产物
 e2e/report/

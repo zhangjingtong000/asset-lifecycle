@@ -6,7 +6,6 @@ import com.yuanhang.asset.asset.entity.AssetInfo;
 import com.yuanhang.asset.asset.entity.AssetRepair;
 import com.yuanhang.asset.asset.entity.AssetScrap;
 import com.yuanhang.asset.asset.entity.AssetCheckDetail;
-import com.yuanhang.asset.asset.entity.AssetInfo;
 import com.yuanhang.asset.asset.entity.DictItem;
 import com.yuanhang.asset.asset.mapper.AssetBorrowMapper;
 import com.yuanhang.asset.asset.mapper.AssetCheckDetailMapper;
@@ -340,7 +339,7 @@ public class DemoDataRunner implements ApplicationRunner {
         if (!details.isEmpty()) {
             checkDetailMapper.insertBatch(details);
         }
-        // N5：历史盘点完成 → 台账回写最近盘点日期
+        // 历史盘点完成 → 台账回写最近盘点日期
         assetInfoMapper.markChecked(details.stream().map(AssetCheckDetail::getAssetId).toList(), "2026-06-30");
     }
 
@@ -465,7 +464,7 @@ public class DemoDataRunner implements ApplicationRunner {
         }
     }
 
-    /** H1 种子迁移：分类/部门/存放地点从硬编码迁入数据字典 */
+    /** 种子迁移：分类/部门/存放地点从硬编码迁入数据字典 */
     private void insertDicts() {
         String[] categories = {"电子设备", "办公设备", "IT 基础设施", "办公家具", "车辆"};
         for (int i = 0; i < categories.length; i++) {

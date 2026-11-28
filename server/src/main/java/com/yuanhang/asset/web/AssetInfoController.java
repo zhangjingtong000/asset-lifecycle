@@ -4,10 +4,13 @@ import com.yuanhang.asset.asset.entity.AssetBorrow;
 import com.yuanhang.asset.asset.entity.AssetInfo;
 import com.yuanhang.asset.asset.entity.AssetRepair;
 import com.yuanhang.asset.asset.entity.AssetScrap;
+import com.yuanhang.asset.asset.entity.AssetTransfer;
 import com.yuanhang.asset.asset.mapper.AssetBorrowMapper;
 import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
 import com.yuanhang.asset.asset.mapper.AssetRepairMapper;
 import com.yuanhang.asset.asset.mapper.AssetScrapMapper;
+import com.yuanhang.asset.asset.mapper.AssetTransferMapper;
+import com.yuanhang.asset.asset.service.AssetFlowService;
 import com.yuanhang.asset.asset.service.DepreService;
 import com.yuanhang.asset.common.BizException;
 import com.yuanhang.asset.common.ErrorCode;
@@ -29,30 +32,31 @@ import org.springframework.web.bind.annotation.RestController;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/asset/info")
 public class AssetInfoController {
 
     private final AssetInfoMapper assetInfoMapper;
-    private final com.yuanhang.asset.asset.mapper.AssetBorrowMapper borrowMapper;
-    private final com.yuanhang.asset.asset.mapper.AssetRepairMapper repairMapper;
-    private final com.yuanhang.asset.asset.mapper.AssetScrapMapper scrapMapper;
-    private final com.yuanhang.asset.asset.mapper.AssetTransferMapper transferMapper;
+    private final AssetBorrowMapper borrowMapper;
+    private final AssetRepairMapper repairMapper;
+    private final AssetScrapMapper scrapMapper;
+    private final AssetTransferMapper transferMapper;
     private final DepreService depreService;
-    private final com.yuanhang.asset.asset.service.AssetFlowService flowService;
+    private final AssetFlowService flowService;
 
     public AssetInfoController(AssetInfoMapper assetInfoMapper,
-                               com.yuanhang.asset.asset.mapper.AssetBorrowMapper borrowMapper,
-                               com.yuanhang.asset.asset.mapper.AssetRepairMapper repairMapper,
-                               com.yuanhang.asset.asset.mapper.AssetScrapMapper scrapMapper,
-                               com.yuanhang.asset.asset.mapper.AssetTransferMapper transferMapper,
+                               AssetBorrowMapper borrowMapper,
+                               AssetRepairMapper repairMapper,
+                               AssetScrapMapper scrapMapper,
+                               AssetTransferMapper transferMapper,
                                DepreService depreService,
-                               com.yuanhang.asset.asset.service.AssetFlowService flowService) {
+                               AssetFlowService flowService) {
         this.assetInfoMapper = assetInfoMapper;
         this.borrowMapper = borrowMapper;
         this.repairMapper = repairMapper;
@@ -136,7 +140,7 @@ public class AssetInfoController {
         registered.put("text", "资产登记入账，原值 ¥" + asset.getPurchasePrice());
         timeline.add(registered);
 
-        for (com.yuanhang.asset.asset.entity.AssetTransfer t : transferMapper.selectByAsset(id)) {
+        for (AssetTransfer t : transferMapper.selectByAsset(id)) {
             Map<String, Object> e = new LinkedHashMap<>();
             e.put("time", fmtTime(t.getCreateTime()));
             e.put("type", "调拨");
@@ -230,7 +234,7 @@ public class AssetInfoController {
         Validate.maxLength(asset.getCategory(), 30, "资产分类");
         Validate.range(asset.getPurchasePrice(), BigDecimal.ZERO, new BigDecimal("99999999"), "购置价格");
         Validate.range(asset.getUsefulLife(), 1, 240, "使用年限（月）");
-        Validate.oneOf(asset.getDepreciationMethod(), java.util.Set.of("1", "2"), "折旧方法");
+        Validate.oneOf(asset.getDepreciationMethod(), Set.of("1", "2"), "折旧方法");
         if (assetInfoMapper.selectByCode(code) != null) {
             throw new BizException(ErrorCode.DUPLICATE, "资产编号已存在: " + code);
         }
@@ -256,13 +260,13 @@ public class AssetInfoController {
         Validate.maxLength(patch.getCategory(), 30, "资产分类");
         Validate.range(patch.getPurchasePrice(), BigDecimal.ZERO, new BigDecimal("99999999"), "购置价格");
         Validate.range(patch.getUsefulLife(), 1, 240, "使用年限（月）");
-        Validate.oneOf(patch.getDepreciationMethod(), java.util.Set.of("1", "2"), "折旧方法");
+        Validate.oneOf(patch.getDepreciationMethod(), Set.of("1", "2"), "折旧方法");
         String operator = (String) request.getAttribute("username");
         flowService.updateAsset(patch, operator);
         return Result.ok();
     }
 
-    /** G5 调拨：变更部门/存放位置，写调拨记录进时间线 */
+    /** 调拨：变更部门/存放位置，写调拨记录进时间线 */
     @PostMapping("/{id}/transfer")
     @RequirePerm("asset:info:edit")
     public Result<Void> transfer(@PathVariable Long id, @RequestBody Map<String, Object> body,
@@ -277,7 +281,7 @@ public class AssetInfoController {
     @DeleteMapping("/{ids}")
     @RequirePerm("asset:info:remove")
     public Result<Void> remove(@PathVariable String ids) {
-        List<Long> idList = java.util.Arrays.stream(ids.split(",")).map(Long::valueOf).toList();
+        List<Long> idList = Arrays.stream(ids.split(",")).map(Long::valueOf).toList();
         flowService.removeAssets(idList);
         return Result.ok();
     }

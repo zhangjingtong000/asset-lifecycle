@@ -19,7 +19,7 @@ const formRef = ref()
 const dispatchFormRef = ref()
 const completeFormRef = ref()
 
-/* A4 表单校验：报修资产与故障描述必填，费用非负；等级有默认值 */
+/* 表单校验：报修资产与故障描述必填，费用非负；等级有默认值 */
 const rules = {
   assetId: [{ required: true, message: '请选择报修资产', trigger: 'change' }],
   faultDesc: [
@@ -36,7 +36,7 @@ const LEVELS = {
   '3': { text: '重大', type: 'danger' }
 }
 
-/* G3 保养提醒：保养日期已过期或 7 日内到期的已完结维修，行内标黄 */
+/* 保养提醒：保养日期已过期或 7 日内到期的已完结维修，行内标黄 */
 function maintenanceClass({ row }) {
   if (row.status !== '1' || !row.nextMaintenance) return ''
   const due = new Date(String(row.nextMaintenance).replace(' ', 'T'))
@@ -75,7 +75,7 @@ async function save() {
   load()
 }
 
-/* N3 派工 */
+/* 派工 */
 const dispatchDialog = ref(false)
 const dispatchTarget = ref(null)
 const dispatchForm = reactive({ repairPerson: '', repairCompany: '' })
@@ -104,7 +104,7 @@ async function saveDispatch() {
   load()
 }
 
-/* N3 维修完成：结果 + 下次保养日期，时长由后端自动计算 */
+/* 维修完成：结果 + 下次保养日期，时长由后端自动计算 */
 const completeDialog = ref(false)
 const completeTarget = ref(null)
 const completeForm = reactive({ result: '', nextMaintenance: '' })
@@ -282,7 +282,7 @@ async function del(row) {
 <style scoped>
 .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
-/* H1 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
+/* 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
 :deep(.el-table .cell) { padding-left: 6px; padding-right: 6px; }
 .hours { font-size: 0.78rem; }
 .time-cell { font-size: 0.78rem; line-height: 1.5; white-space: nowrap; }

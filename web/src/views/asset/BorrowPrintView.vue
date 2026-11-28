@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { listBorrows } from '../../api/asset'
 
-/* G6 借用单打印：一式两联（资产管理联 / 借用人联），三方签字栏 */
+/* 借用单打印：一式两联（资产管理联 / 借用人联），三方签字栏 */
 const route = useRoute()
 const record = ref(null)
 const missing = ref(false)

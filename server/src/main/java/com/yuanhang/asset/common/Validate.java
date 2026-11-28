@@ -1,9 +1,10 @@
 package com.yuanhang.asset.common;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 
 /**
- * 服务端参数校验工具（A4 后端强校验）。
+ * 服务端参数校验工具（后端强校验）。
  *
  * <p>不引入 Bean Validation 依赖：以静态方法集中做必填 / 长度 / 数值范围 / 格式 / 白名单校验，
  * 校验失败统一抛出携带 4xxx 业务码的 {@link BizException}，由全局异常处理器转成 Result。
@@ -78,7 +79,7 @@ public final class Validate {
     }
 
     /** 取值必须在白名单内（允许为空）。 */
-    public static void oneOf(String value, java.util.Collection<String> allowed, String field) {
+    public static void oneOf(String value, Collection<String> allowed, String field) {
         if (value == null || value.isBlank()) {
             return;
         }

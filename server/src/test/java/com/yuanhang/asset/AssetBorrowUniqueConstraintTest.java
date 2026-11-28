@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A1 回归：数据库层「同一资产至多一条在借」兜底。
+ * 回归：数据库层「同一资产至多一条在借」兜底。
  *
  * <p>直接对 H2 执行真实的 {@code schema.sql} + {@code V2__borrow_active_unique.sql}，
  * 验证条件生成列 + 唯一索引的等价部分索引约束，不经过任何应用代码——

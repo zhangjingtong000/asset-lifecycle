@@ -1,6 +1,8 @@
 package com.yuanhang.asset.web;
 
 import com.yuanhang.asset.common.Result;
+import com.yuanhang.asset.common.BizException;
+import com.yuanhang.asset.common.ErrorCode;
 import com.yuanhang.asset.common.TableData;
 import com.yuanhang.asset.common.Validate;
 import com.yuanhang.asset.security.RequirePerm;
@@ -63,8 +65,8 @@ public class NoticeController {
     @RequirePerm("biz:notice:edit")
     public Result<Void> edit(@RequestBody Notice notice) {
         if (notice.getId() == null) {
-            throw new com.yuanhang.asset.common.BizException(
-                    com.yuanhang.asset.common.ErrorCode.PARAM_ID_MISSING, "缺少公告 ID");
+            throw new BizException(
+                    ErrorCode.PARAM_ID_MISSING, "缺少公告 ID");
         }
         Validate.maxLength(notice.getTitle(), 100, "公告标题");
         Validate.maxLength(notice.getContent(), 2000, "公告内容");

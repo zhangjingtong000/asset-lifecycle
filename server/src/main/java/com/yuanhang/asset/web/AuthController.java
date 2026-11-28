@@ -46,7 +46,7 @@ public class AuthController {
         return Result.ok(authService.profile(uid));
     }
 
-    /** H3 自助修改密码（任何登录用户） */
+    /** 自助修改密码（任何登录用户） */
     @PostMapping("/auth/password")
     public Result<Void> changePassword(@RequestBody Map<String, String> body, HttpServletRequest request) {
         long uid = ((Number) request.getAttribute("uid")).longValue();

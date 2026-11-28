@@ -12,7 +12,7 @@ const editing = ref(null)
 const form = reactive({ title: '', content: '' })
 const formRef = ref()
 
-/* A4 表单校验：仅标题必填，内容可选（编辑历史公告可能无正文） */
+/* 表单校验：仅标题必填，内容可选（编辑历史公告可能无正文） */
 const rules = {
   title: [
     { required: true, message: '请输入公告标题', trigger: 'blur' },

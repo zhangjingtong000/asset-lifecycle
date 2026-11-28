@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * E5 / G4 接口限流：轻量内存滑动窗口（无需引入 Redis / 网关）。
+ * 接口限流：轻量内存滑动窗口（无需引入 Redis / 网关）。
  *
  * <p>两个维度分别计数：
  * <ul>

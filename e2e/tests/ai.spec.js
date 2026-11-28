@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { ADMIN, login } from './_shared.js'
 
 /* 防御性 AI 层 E2E：智能查询种子问题 → 缓存回放（无 key 环境即验证降级/缓存链） */
-test('C16 智能查询：种子问题缓存回放出正确结果', async ({ page }) => {
+test('智能查询：种子问题缓存回放出正确结果', async ({ page }) => {
   await login(page, ADMIN)
 
   // 顶栏入口 → 弹窗

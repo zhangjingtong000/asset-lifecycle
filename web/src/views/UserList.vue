@@ -16,7 +16,7 @@ const pwdForm = reactive({ password: '' })
 const formRef = ref()
 const pwdFormRef = ref()
 
-/* A4 表单校验：新增时口令必填（≥6 位），编辑时口令不参与校验 */
+/* 表单校验：新增时口令必填（≥6 位），编辑时口令不参与校验 */
 const rules = computed(() => ({
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },

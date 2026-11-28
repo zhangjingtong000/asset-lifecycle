@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * G6 站内信通知服务：业务事件 / 定时扫描产生的待办与预警写入 sys_message。
+ * 站内信通知服务：业务事件 / 定时扫描产生的待办与预警写入 sys_message。
  *
  * <p>通知是旁路能力——写入失败只记日志，绝不影响主业务事务与响应。
  */

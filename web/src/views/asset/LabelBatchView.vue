@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import QRCode from 'qrcode'
 import { listAssets } from '../../api/asset'
 
-/* G8 批量打印标签：勾选多台资产后一次出全部标签 */
+/* 批量打印标签：勾选多台资产后一次出全部标签 */
 const route = useRoute()
 const assets = ref([])
 const labels = ref([])

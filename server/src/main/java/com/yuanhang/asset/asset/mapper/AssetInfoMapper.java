@@ -44,13 +44,13 @@ public interface AssetInfoMapper {
 
     long countByLocation(@Param("location") String location);
 
-    /** N2 增减表：本期登记（报废走 asset_scrap.approve_time，见 AssetStatsMapper） */
+    /** 增减表：本期登记（报废走 asset_scrap.approve_time，见 AssetStatsMapper） */
     long countCreatedBetween(@Param("start") String start, @Param("end") String end);
 
-    /** N1 导入时的编号自动生成基准 */
+    /** 导入时的编号自动生成基准 */
     Long maxAssetId();
 
-    /** N5 盘点完成回写最近盘点日期 */
+    /** 盘点完成回写最近盘点日期 */
     int markChecked(@Param("ids") List<Long> ids, @Param("checkDate") String checkDate);
 
     List<AssetInfo> selectAllActive(@Param("departmentId") Long departmentId,

@@ -15,10 +15,10 @@ import java.io.IOException;
 import java.util.Map;
 
 /**
- * N1 资产批量导入入口：只做文件存在性检查与权限，解析 / 校验 / 落库与事务边界都在
+ * 资产批量导入入口：只做文件存在性检查与权限，解析 / 校验 / 落库与事务边界都在
  * {@link AssetImportService#importCsv}（Service 方法级 {@code @Transactional}）。
  *
- * <p>A4：事务注解不再放在 web 层——Controller 只负责把 MultipartFile 与操作人转交给 Service，
+ * <p>事务注解不再放在 web 层——Controller 只负责把 MultipartFile 与操作人转交给 Service，
  * 这样"整批原子"的语义落在业务层，绕开 HTTP 直接调用 Service 也成立。
  */
 @RestController

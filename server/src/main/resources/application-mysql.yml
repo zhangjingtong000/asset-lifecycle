@@ -30,7 +30,7 @@ mybatis:
 
 app:
   version: 1.0.0
-  # E12 密钥外置：部署实例必须用环境变量 APP_TOKEN_SECRET 覆盖（禁止沿用默认演示值）
+  # 密钥外置：部署实例必须用环境变量 APP_TOKEN_SECRET 覆盖（禁止沿用默认演示值）
   token-secret: "${APP_TOKEN_SECRET:}"
   token-hours: 12
   security:

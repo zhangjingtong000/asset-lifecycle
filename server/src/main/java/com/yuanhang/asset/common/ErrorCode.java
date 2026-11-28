@@ -1,7 +1,7 @@
 package com.yuanhang.asset.common;
 
 /**
- * asset 业务错误码段（F2 错误码体系）。
+ * asset 业务错误码段（错误码体系）。
  *
  * <p>分段约定（与 Result.code 同源，前端按码分流提示）：
  * <ul>

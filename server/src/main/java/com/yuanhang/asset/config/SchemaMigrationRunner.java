@@ -9,6 +9,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.support.EncodedResource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +25,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * B8 轻量 schema 版本化迁移（自研替代 Flyway，零新增依赖）。
+ * 轻量 schema 版本化迁移（自研替代 Flyway，零新增依赖）。
  *
  * <p>机制：
  * <ul>
@@ -71,7 +72,7 @@ public class SchemaMigrationRunner implements ApplicationRunner {
                     continue;
                 }
                 log.info("== schema 迁移：应用 {}({}) ==", script.getFilename(), version);
-                ScriptUtils.executeSqlScript(connection, new org.springframework.core.io.support.EncodedResource(script, StandardCharsets.UTF_8));
+                ScriptUtils.executeSqlScript(connection, new EncodedResource(script, StandardCharsets.UTF_8));
                 record(connection, version, script.getFilename(), checksum);
                 applied++;
             }

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDateTime;
 
 /**
- * G1 操作日志条目。
+ * 操作日志条目。
  */
 public class OperLog {
 

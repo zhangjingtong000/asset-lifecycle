@@ -17,14 +17,14 @@ const form = reactive({ assetId: null, purpose: '', expectReturn: '' })
 const assetOptions = ref([])
 const formRef = ref()
 
-/* A4 表单校验：借用资产必填（状态机入口），用途与预计归还为可选补充 */
+/* 表单校验：借用资产必填（状态机入口），用途与预计归还为可选补充 */
 const rules = {
   assetId: [{ required: true, message: '请选择借用资产', trigger: 'change' }],
   purpose: [{ max: 500, message: '用途不超过 500 个字符', trigger: 'blur' }],
   expectReturn: []
 }
 
-/* G6 借用单打印（一式两联） */
+/* 借用单打印（一式两联） */
 function openPrint(row) {
   window.open(`${location.origin}${location.pathname}#/print/borrow/${row.borrowId}`, '_blank')
 }
@@ -148,6 +148,6 @@ async function del(row) {
 <style scoped>
 .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
-/* H1 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
+/* 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
 :deep(.el-table .cell) { padding-left: 6px; padding-right: 6px; }
 </style>

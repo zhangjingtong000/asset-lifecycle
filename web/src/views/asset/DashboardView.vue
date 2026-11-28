@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
 
 .chart { height: 280px; }
 
-/* 等高双列：flex 拉伸，落款永不被下排遮挡（回归断言在 C1） */
+/* 等高双列：flex 拉伸，落款永不被下排遮挡（回归断言见 e2e 用例） */
 .col-flex { display: flex; }
 .col-flex > .el-card {
   flex: 1;

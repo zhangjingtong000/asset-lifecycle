@@ -4,16 +4,22 @@ import com.yuanhang.asset.asset.entity.AssetBorrow;
 import com.yuanhang.asset.asset.entity.AssetInfo;
 import com.yuanhang.asset.asset.entity.AssetRepair;
 import com.yuanhang.asset.asset.entity.AssetScrap;
+import com.yuanhang.asset.asset.entity.AssetTransfer;
 import com.yuanhang.asset.asset.mapper.AssetBorrowMapper;
 import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
 import com.yuanhang.asset.asset.mapper.AssetRepairMapper;
 import com.yuanhang.asset.asset.mapper.AssetScrapMapper;
+import com.yuanhang.asset.asset.mapper.AssetTransferMapper;
 import com.yuanhang.asset.common.BizException;
 import com.yuanhang.asset.common.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -32,12 +38,12 @@ public class AssetFlowService {
     private final AssetBorrowMapper borrowMapper;
     private final AssetRepairMapper repairMapper;
     private final AssetScrapMapper scrapMapper;
-    private final com.yuanhang.asset.asset.mapper.AssetTransferMapper transferMapper;
+    private final AssetTransferMapper transferMapper;
     private final DepreService depreService;
 
     public AssetFlowService(AssetInfoMapper assetInfoMapper, AssetBorrowMapper borrowMapper,
                             AssetRepairMapper repairMapper, AssetScrapMapper scrapMapper,
-                            com.yuanhang.asset.asset.mapper.AssetTransferMapper transferMapper,
+                            AssetTransferMapper transferMapper,
                             DepreService depreService) {
         this.assetInfoMapper = assetInfoMapper;
         this.borrowMapper = borrowMapper;
@@ -55,9 +61,9 @@ public class AssetFlowService {
         return asset;
     }
 
-    private static java.math.BigDecimal hoursBetween(java.time.LocalDateTime from, java.time.LocalDateTime to) {
-        double h = Math.max(0, java.time.Duration.between(from, to).toMinutes()) / 60.0;
-        return java.math.BigDecimal.valueOf(h).setScale(1, java.math.RoundingMode.HALF_UP);
+    private static BigDecimal hoursBetween(LocalDateTime from, LocalDateTime to) {
+        double h = Math.max(0, Duration.between(from, to).toMinutes()) / 60.0;
+        return BigDecimal.valueOf(h).setScale(1, RoundingMode.HALF_UP);
     }
 
     /** 折旧重算：以库内现值为基准重算月折旧额与净值（编辑/调拨后必须保持一致，H2）。
@@ -65,15 +71,15 @@ public class AssetFlowService {
     private void recalcDepre(AssetInfo asset) {
         if (asset.getPurchasePrice() == null || asset.getPurchasePrice().signum() <= 0
                 || asset.getUsefulLife() == null || asset.getUsefulLife() <= 0) {
-            asset.setMonthlyDepre(java.math.BigDecimal.ZERO);
-            asset.setNetValue(asset.getPurchasePrice() == null ? java.math.BigDecimal.ZERO : asset.getPurchasePrice());
+            asset.setMonthlyDepre(BigDecimal.ZERO);
+            asset.setNetValue(asset.getPurchasePrice() == null ? BigDecimal.ZERO : asset.getPurchasePrice());
             return;
         }
         Map<String, Object> d = depreService.compute(
                 asset.getPurchasePrice(), asset.getUsefulLife(),
                 asset.getDepreciationMethod(), asset.getPurchaseDate());
-        asset.setMonthlyDepre((java.math.BigDecimal) d.get("monthlyDepre"));
-        asset.setNetValue((java.math.BigDecimal) d.get("netValue"));
+        asset.setMonthlyDepre((BigDecimal) d.get("monthlyDepre"));
+        asset.setNetValue((BigDecimal) d.get("netValue"));
     }
 
     /** 新增登记：入库前统一计算折旧 */
@@ -163,7 +169,7 @@ public class AssetFlowService {
     }
 
     @Transactional
-    public void removeBorrows(java.util.List<Long> ids) {
+    public void removeBorrows(List<Long> ids) {
         for (Long id : ids) {
             AssetBorrow borrow = borrowMapper.selectById(id);
             if (borrow == null) {
@@ -173,14 +179,13 @@ public class AssetFlowService {
                 // 状态机约束下同一资产至多一条在借记录，删除即复位
                 assetInfoMapper.updateStatus(borrow.getAssetId(), "0");
             }
-            borrowMapper.deleteByIds(java.util.List.of(id));
+            borrowMapper.deleteByIds(List.of(id));
         }
     }
 
-    /** 删除维修记录：未完结的记录删除后资产必须复位在用（与借用删除同规） */
     /** 删除资产守卫：借用中/维修中/待审批报废的资产必须先走完流程 */
     @Transactional
-    public void removeAssets(java.util.List<Long> ids) {
+    public void removeAssets(List<Long> ids) {
         for (Long id : ids) {
             AssetInfo asset = mustGetAsset(id);
             if ("1".equals(asset.getStatus()) || "2".equals(asset.getStatus())) {
@@ -195,7 +200,7 @@ public class AssetFlowService {
     }
 
     @Transactional
-    public void removeRepairs(java.util.List<Long> ids) {
+    public void removeRepairs(List<Long> ids) {
         for (Long id : ids) {
             AssetRepair repair = repairMapper.selectById(id);
             if (repair == null) {
@@ -204,7 +209,7 @@ public class AssetFlowService {
             if ("0".equals(repair.getStatus())) {
                 assetInfoMapper.updateStatus(repair.getAssetId(), "0");
             }
-            repairMapper.deleteByIds(java.util.List.of(id));
+            repairMapper.deleteByIds(List.of(id));
         }
     }
 
@@ -221,7 +226,7 @@ public class AssetFlowService {
         assetInfoMapper.updateStatus(asset.getAssetId(), "2");
     }
 
-    /** N3 派工：登记维修方并起算响应时长 */
+    /** 派工：登记维修方并起算响应时长 */
     @Transactional
     public void dispatchRepair(Long repairId, AssetRepair body) {
         AssetRepair repair = repairMapper.selectById(repairId);
@@ -251,21 +256,21 @@ public class AssetFlowService {
         }
         String finalResult = (result == null || result.isBlank()) ? "已修复" : result.trim();
 
-        // N3 时长自动计算：响应 = 报修→派工（未派工按报修时间起算），维修 = 派工→完工
+        // 时长自动计算：响应 = 报修→派工（未派工按报修时间起算），维修 = 派工→完工
         // 种子/历史行的 create_time 可能为空，全部做空值防御
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime createTime = repair.getCreateTime();
         LocalDateTime dispatch = repair.getDispatchTime();
-        java.math.BigDecimal response = (createTime != null && dispatch != null)
-                ? hoursBetween(createTime, dispatch) : java.math.BigDecimal.ZERO;
+        BigDecimal response = (createTime != null && dispatch != null)
+                ? hoursBetween(createTime, dispatch) : BigDecimal.ZERO;
         LocalDateTime base = dispatch != null ? dispatch : createTime;
-        java.math.BigDecimal repairHours = base == null ? java.math.BigDecimal.ZERO : hoursBetween(base, now);
+        BigDecimal repairHours = base == null ? BigDecimal.ZERO : hoursBetween(base, now);
 
         repairMapper.setCompleted(repairId, finalResult, nextMaintenance, response, repairHours);
         assetInfoMapper.updateStatus(repair.getAssetId(), "0");
     }
 
-    /** G5 调拨：部门/位置变更 + 调拨记录落表（时间线事件源），事务 */
+    /** 调拨：部门/位置变更 + 调拨记录落表（时间线事件源），事务 */
     @Transactional
     public void transferAsset(Long assetId, Long toDeptId, String toLocation, String reason, String operator) {
         AssetInfo asset = mustGetAsset(assetId);
@@ -273,7 +278,7 @@ public class AssetFlowService {
         if ((toDeptId == null) && (toLocation == null || toLocation.isBlank())) {
             throw new BizException(400, "调拨目标（部门/位置）至少填一项");
         }
-        com.yuanhang.asset.asset.entity.AssetTransfer t = new com.yuanhang.asset.asset.entity.AssetTransfer();
+        AssetTransfer t = new AssetTransfer();
         t.setAssetId(assetId);
         t.setFromDept(asset.getDepartmentId());
         t.setToDept(toDeptId);

@@ -3,7 +3,7 @@ import { ADMIN, USER, API_BASE, login, attachWatchers, apiToken, apiList, cleanu
 
 /* 覆盖补强：三页零断言 + 权限写矩阵回归 */
 
-test('C12 借用单打印页（一式两联 + 签字栏）', async ({ page }) => {
+test('借用单打印页（一式两联 + 签字栏）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -19,7 +19,7 @@ test('C12 借用单打印页（一式两联 + 签字栏）', async ({ page }) =>
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C13 批量标签页（多台 + 二维码）', async ({ page }) => {
+test('批量标签页（多台 + 二维码）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -31,11 +31,11 @@ test('C13 批量标签页（多台 + 二维码）', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C14 大屏放映（入口唯一 + 夜审总账渲染）', async ({ page }) => {
+test('大屏放映（入口唯一 + 夜审总账渲染）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
-  // 导航里不得再出现"数据大屏"入口（P13 纪律：入口唯一）
+  // 导航里不得再出现"数据大屏"入口（纪律：入口唯一）
   await expect(page.getByRole('menuitem', { name: /数据大屏/ })).toHaveCount(0)
   await page.getByRole('button', { name: '大屏放映' }).click()
   await page.waitForURL(/#\/screen/)
@@ -47,7 +47,7 @@ test('C14 大屏放映（入口唯一 + 夜审总账渲染）', async ({ page })
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C15 权限矩阵：资产管理员可写、普通员工只读、PUT 不能改状态、引用中地点禁改名', async ({ request }) => {
+test('权限矩阵：资产管理员可写、普通员工只读、PUT 不能改状态、引用中地点禁改名', async ({ request }) => {
   const admin = await apiToken()
   const keeper = await apiToken({ username: 'zhangsan', password: '123456' })
   const staff = await apiToken({ username: 'lisi', password: '123456' })
@@ -63,7 +63,7 @@ test('C15 权限矩阵：资产管理员可写、普通员工只读、PUT 不能
     // 回归：资产管理员的写操作放行
     const borrow = await request.post(`${API_BASE}/asset/borrow`, {
       headers: { Authorization: `Bearer ${keeper}` },
-      data: { assetId, userId: 2, purpose: 'C15 权限回归' }
+      data: { assetId, userId: 2, purpose: '权限回归' }
     })
     expect((await borrow.json()).code).toBe(0)
 
@@ -94,7 +94,7 @@ test('C15 权限矩阵：资产管理员可写、普通员工只读、PUT 不能
     expect((await denied.json()).code).toBe(403)
   } finally {
     const keeper = await apiToken({ username: 'zhangsan', password: '123456' })
-    const borrows = await apiList(keeper, '/asset/borrow', 'C15 权限回归')
+    const borrows = await apiList(keeper, '/asset/borrow', '权限回归')
     for (const b of borrows) {
       await fetch(`${API_BASE}/asset/borrow/${b.borrowId}/return`, {
         method: 'PUT', headers: { Authorization: `Bearer ${keeper}` }

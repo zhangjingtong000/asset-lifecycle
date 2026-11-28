@@ -10,7 +10,7 @@ const editing = ref(null)
 const form = reactive({ roleName: '', roleKey: '', remark: '' })
 const formRef = ref()
 
-/* A4 表单校验：角色名称/权限字符必填，权限字符限字母数字中划线 */
+/* 表单校验：角色名称/权限字符必填，权限字符限字母数字中划线 */
 const rules = {
   roleName: [
     { required: true, message: '请输入角色名称', trigger: 'blur' },

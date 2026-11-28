@@ -37,7 +37,7 @@ public class AssetInfo {
     private LocalDateTime updateTime;
     private String remark;
 
-    /** N5：最近一次盘点日期（盘点完成后回写） */
+    /** 最近一次盘点日期（盘点完成后回写） */
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate lastCheckDate;
 

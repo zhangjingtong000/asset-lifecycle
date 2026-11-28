@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * F5 健康检查端点（零依赖自研，不引入 actuator）。
+ * 健康检查端点（零依赖自研，不引入 actuator）。
  *
  * <p>{@code GET /health} 供负载均衡 / 容器探针探测，返回：
  * <pre>{status, version, time, checks:{db, disk}}</pre>

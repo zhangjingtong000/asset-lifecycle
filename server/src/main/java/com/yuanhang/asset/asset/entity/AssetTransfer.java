@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDateTime;
 
 /**
- * G5 调拨记录：部门/位置变更留痕，时间线"调拨"事件的数据源。
+ * 调拨记录：部门/位置变更留痕，时间线"调拨"事件的数据源。
  */
 public class AssetTransfer {
 

@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * G4 资产附件：购置发票 / 现场照片上传与下载。
+ * 资产附件：购置发票 / 现场照片上传与下载。
  * 文件落盘 ./data/uploads/{assetId}/，DB 只存元数据。
  */
 @RestController

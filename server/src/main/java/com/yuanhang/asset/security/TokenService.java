@@ -10,6 +10,8 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.security.SecureRandom;
+import java.util.Locale;
 
 /**
  * HMAC-SHA256 签名令牌：payload(base64url) + "." + 签名。
@@ -27,10 +29,10 @@ public class TokenService {
     @jakarta.annotation.PostConstruct
     void initSecret() {
         String v = configuredSecret == null ? "" : configuredSecret.trim();
-        String low = v.toLowerCase(java.util.Locale.ROOT);
+        String low = v.toLowerCase(Locale.ROOT);
         if (v.isEmpty() || low.contains("please-replace") || low.contains("change-me")) {
             byte[] buf = new byte[32];
-            new java.security.SecureRandom().nextBytes(buf);
+            new SecureRandom().nextBytes(buf);
             StringBuilder sb = new StringBuilder();
             for (byte b : buf) {
                 sb.append(String.format("%02x", b));

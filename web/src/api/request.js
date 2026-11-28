@@ -16,7 +16,7 @@ http.interceptors.request.use(cfg => {
 })
 
 /**
- * F2 错误码分流：业务码 4xxx 分段（410x 参数 / 420x 状态规则 / 430x 权限 / 440x 约束安全）。
+ * 错误码分流：业务码 4xxx 分段（410x 参数 / 420x 状态规则 / 430x 权限 / 440x 约束安全）。
  * 默认仍以 message 为准展示，仅对需要差异化交互的码做分流，保证既有提示逻辑不被破坏。
  */
 function handleBizError(body) {

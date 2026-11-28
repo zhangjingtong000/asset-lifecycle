@@ -13,7 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /**
- * E13 安全响应头：由应用统一注入基础安全头，防止 MIME 嗅探 / 点击劫持 / Referer 泄露。
+ * 安全响应头：由应用统一注入基础安全头，防止 MIME 嗅探 / 点击劫持 / Referer 泄露。
  *
  * <p>CSP 采用宽松策略（放行同源脚本、内联样式、data:/blob: 图片与字体），
  * 以不破坏现有前端内联样式、二维码与图表渲染为前提；如需收紧可调整

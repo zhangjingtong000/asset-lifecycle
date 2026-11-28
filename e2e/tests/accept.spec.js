@@ -59,7 +59,7 @@ async function cleanup(token, path, idField, records) {
   }
 }
 
-test('C1 数据看板：统计卡与图表渲染', async ({ page }) => {
+test('数据看板：统计卡与图表渲染', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -90,7 +90,7 @@ test('C1 数据看板：统计卡与图表渲染', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C2 盘点执行流（生成明细 → 核录盘亏 → 完成汇总）', async ({ page }) => {
+test('盘点执行流（生成明细 → 核录盘亏 → 完成汇总）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `盘点验证${Date.now()}`
@@ -163,7 +163,7 @@ test('C2 盘点执行流（生成明细 → 核录盘亏 → 完成汇总）', a
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C3 折旧汇总报表与 Excel 导出', async ({ page }) => {
+test('折旧汇总报表与 Excel 导出', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -183,7 +183,7 @@ test('C3 折旧汇总报表与 Excel 导出', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C4 资产标签（扫码页 + 公开接口）', async ({ page, context }) => {
+test('资产标签（扫码页 + 公开接口）', async ({ page, context }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -212,7 +212,7 @@ test('C4 资产标签（扫码页 + 公开接口）', async ({ page, context }) 
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C5 维修完工结果落库 + 状态机校验', async ({ page }) => {
+test('维修完工结果落库 + 状态机校验', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `维修验证${Date.now()}`
@@ -239,7 +239,7 @@ test('C5 维修完工结果落库 + 状态机校验', async ({ page }) => {
     })
     expect((await done.json()).code).toBe(0)
     const after = await apiList(token, '/asset/repair', marker)
-    expect(after[0].result).toBe('更换刀组，恢复正常') // P0 修复点：结果不再丢失
+    expect(after[0].result).toBe('更换刀组，恢复正常') // 回归点：结果不再丢失
     expect(after[0].status).toBe('1')
     assetNow = (await apiList(token, '/asset/info', '碎纸机'))[0]
     expect(assetNow.status).toBe('0')
@@ -268,7 +268,7 @@ test('C5 维修完工结果落库 + 状态机校验', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C6 状态机：重复借用与非法报废审批被拒', async ({ page }) => {
+test('状态机：重复借用与非法报废审批被拒', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `状态机验证${Date.now()}`
@@ -320,7 +320,7 @@ test('C6 状态机：重复借用与非法报废审批被拒', async ({ page }) 
   expect(remaining, remaining.join('\n')).toEqual([])
 })
 
-test('C7 盘点核录 UI 判定与后端规则一致（走真实下拉交互）', async ({ page }) => {
+test('盘点核录 UI 判定与后端规则一致（走真实下拉交互）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `UI核录${Date.now()}`
@@ -380,7 +380,7 @@ test('C7 盘点核录 UI 判定与后端规则一致（走真实下拉交互）'
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('A1 登录页渲染与登录', async ({ page }) => {
+test('登录页渲染与登录', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
 
@@ -396,7 +396,7 @@ test('A1 登录页渲染与登录', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('A2 全路由遍历（管理员视角）', async ({ page }) => {
+test('全路由遍历（管理员视角）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -417,7 +417,7 @@ test('A2 全路由遍历（管理员视角）', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('A3a 新增公告后列表立即出现新行', async ({ page }) => {
+test('新增公告后列表立即出现新行', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `验收公告${Date.now()}`
@@ -441,7 +441,7 @@ test('A3a 新增公告后列表立即出现新行', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('A3b 编辑弹窗回填原值（公告）', async ({ page }) => {
+test('编辑弹窗回填原值（公告）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `验收公告${Date.now()}`
@@ -468,7 +468,7 @@ test('A3b 编辑弹窗回填原值（公告）', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('A3c 删除有确认框且删除后行消失（公告）', async ({ page }) => {
+test('删除有确认框且删除后行消失（公告）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `验收公告${Date.now()}`
@@ -496,7 +496,7 @@ test('A3c 删除有确认框且删除后行消失（公告）', async ({ page })
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('A4 权限隔离（普通用户不可见系统管理数据）', async ({ page }) => {
+test('权限隔离（普通用户不可见系统管理数据）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
 
@@ -522,7 +522,7 @@ test('A4 权限隔离（普通用户不可见系统管理数据）', async ({ pa
   expect(unexpected, unexpected.join('\n')).toEqual([])
 })
 
-test('B1 资产卡片台账渲染与折旧明细', async ({ page }) => {
+test('资产卡片台账渲染与折旧明细', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -538,7 +538,7 @@ test('B1 资产卡片台账渲染与折旧明细', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('B2 折旧试算器数值断言（10000 元 / 60 个月 / 直线法）', async ({ page }) => {
+test('折旧试算器数值断言（10000 元 / 60 个月 / 直线法）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -559,7 +559,7 @@ test('B2 折旧试算器数值断言（10000 元 / 60 个月 / 直线法）', as
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('B3 资产新增/卡片出现/回填/删除', async ({ page }) => {
+test('资产新增/卡片出现/回填/删除', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `验收资产${Date.now()}`
@@ -592,7 +592,7 @@ test('B3 资产新增/卡片出现/回填/删除', async ({ page }) => {
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('B4 借用流转（登记 → 在借 → 归还 → 资产恢复在用）', async ({ page }) => {
+test('借用流转（登记 → 在借 → 归还 → 资产恢复在用）', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const marker = `流转验证${Date.now()}`
@@ -631,7 +631,7 @@ test('B4 借用流转（登记 → 在借 → 归还 → 资产恢复在用）',
   expect(remaining, remaining.join('\n')).toEqual([])
 })
 
-/* ===================== 第二批：透镜扫描修复（H1-H3 / G / N）===================== */
+/* ===================== 第二批：功能补充用例 ===================== */
 
 const TAG = () => `T${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`
 
@@ -648,7 +648,7 @@ async function apiAddAsset(token, code, name, category = '办公设备', price =
   if (body.code !== 0) throw new Error(`新增资产失败: ${body.message}`)
 }
 
-test('C8 基础数据：新增分类 → 台账下拉接字典 → 删除守卫', async ({ page }) => {
+test('基础数据：新增分类 → 台账下拉接字典 → 删除守卫', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const token = await apiToken()
@@ -700,7 +700,7 @@ test('C8 基础数据：新增分类 → 台账下拉接字典 → 删除守卫'
   }
 })
 
-test('C9 调拨流转：调拨后行更新 + 时间线出现调拨事件', async ({ page }) => {
+test('调拨流转：调拨后行更新 + 时间线出现调拨事件', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const token = await apiToken()
@@ -735,7 +735,7 @@ test('C9 调拨流转：调拨后行更新 + 时间线出现调拨事件', async
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C10 自助改密：改密 → 新密码登录 → 改回', async ({ page, request }) => {
+test('自助改密：改密 → 新密码登录 → 改回', async ({ page, request }) => {
   const issues = []
   attachWatchers(page, issues)
 
@@ -774,7 +774,7 @@ test('C10 自助改密：改密 → 新密码登录 → 改回', async ({ page, 
   expect(issues, issues.join('\n')).toEqual([])
 })
 
-test('C11 报修升级：等级 → 派工 → 完工时长与保养日期落库', async ({ page }) => {
+test('报修升级：等级 → 派工 → 完工时长与保养日期落库', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const token = await apiToken()

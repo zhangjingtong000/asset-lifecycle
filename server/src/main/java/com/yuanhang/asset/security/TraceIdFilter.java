@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.security.SecureRandom;
 
 /**
- * F3 请求追踪：为每个请求生成 8 位短码写入 MDC（日志 pattern 以 [%X{traceId}] 输出），
+ * 请求追踪：为每个请求生成 8 位短码写入 MDC（日志 pattern 以 [%X{traceId}] 输出），
  * 并回写响应头 X-Trace-Id，便于按一次请求串联全部日志。
  */
 @Component

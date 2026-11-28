@@ -2,7 +2,7 @@ package com.yuanhang.asset.system.entity;
 
 import java.time.LocalDateTime;
 
-/** 站内信（G6 消息通知）：待办与预警的主动触达载体。 */
+/** 站内信（消息通知）：待办与预警的主动触达载体。 */
 public class SysMessage {
 
     private Long id;

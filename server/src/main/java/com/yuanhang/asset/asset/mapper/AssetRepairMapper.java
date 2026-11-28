@@ -4,6 +4,7 @@ import com.yuanhang.asset.asset.entity.AssetRepair;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 public interface AssetRepairMapper {
 
@@ -24,8 +25,8 @@ public interface AssetRepairMapper {
 
     int setCompleted(@Param("repairId") Long repairId, @Param("result") String result,
                      @Param("nextMaintenance") String nextMaintenance,
-                     @Param("responseHours") java.math.BigDecimal responseHours,
-                     @Param("repairHours") java.math.BigDecimal repairHours);
+                     @Param("responseHours") BigDecimal responseHours,
+                     @Param("repairHours") BigDecimal repairHours);
 
     int setDispatched(AssetRepair repair);
 

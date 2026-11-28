@@ -2,6 +2,7 @@ package com.yuanhang.asset.security;
 
 import com.yuanhang.asset.system.entity.OperLog;
 import com.yuanhang.asset.system.mapper.SysUserMapper;
+import com.yuanhang.asset.system.mapper.OperLogMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -15,10 +16,10 @@ public class LoginInterceptor implements HandlerInterceptor {
 
     private final TokenService tokenService;
     private final SysUserMapper userMapper;
-    private final com.yuanhang.asset.system.mapper.OperLogMapper operLogMapper;
+    private final OperLogMapper operLogMapper;
 
     public LoginInterceptor(TokenService tokenService, SysUserMapper userMapper,
-                            com.yuanhang.asset.system.mapper.OperLogMapper operLogMapper) {
+                            OperLogMapper operLogMapper) {
         this.tokenService = tokenService;
         this.userMapper = userMapper;
         this.operLogMapper = operLogMapper;

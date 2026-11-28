@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { ADMIN, login, attachWatchers, apiToken, apiList, cleanup, TAG } from './_shared.js'
 
-/* 第二批新增用例（透镜扫描修复批次）：B5 / A7 —— C8-C11 在 accept.spec.js 尾部 */
+/* 第二批新增用例：批量导入、操作日志、数据大屏；盘点相关用例在 accept.spec.js 尾部 */
 
-test('B5 批量导入：CSV 上传 → 台账出现新行', async ({ page }) => {
+test('批量导入：CSV 上传 → 台账出现新行', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   const token = await apiToken()
@@ -38,7 +38,7 @@ test('B5 批量导入：CSV 上传 → 台账出现新行', async ({ page }) => 
   await cleanup(token, '/asset/info', 'assetId', created)
 })
 
-test('A7 操作日志：写操作留痕可见', async ({ page }) => {
+test('操作日志：写操作留痕可见', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)
@@ -51,7 +51,7 @@ test('A7 操作日志：写操作留痕可见', async ({ page }) => {
 })
 
 
-test('B6 数据大屏：资产数据雕塑 + 账面口径与多类图表渲染', async ({ page }) => {
+test('数据大屏：资产数据雕塑 + 账面口径与多类图表渲染', async ({ page }) => {
   const issues = []
   attachWatchers(page, issues)
   await login(page, ADMIN)

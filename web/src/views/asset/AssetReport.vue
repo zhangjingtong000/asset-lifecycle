@@ -48,7 +48,7 @@ onMounted(async () => {
   }
 })
 
-/* N2 增减表独立导出（与折旧汇总分开两个文件） */
+/* 增减表独立导出（与折旧汇总分开两个文件） */
 function exportMovement() {
   const m = movement.value
   if (!m) return

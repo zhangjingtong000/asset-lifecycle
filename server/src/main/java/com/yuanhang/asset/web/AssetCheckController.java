@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/asset/check")
@@ -84,7 +85,7 @@ public class AssetCheckController {
         return Result.ok();
     }
 
-    /** 生成盘点明细：G7 范围 = 未报废 + 可选部门/分类过滤，默认账实相符 */
+    /** 生成盘点明细：范围 = 未报废 + 可选部门/分类过滤，默认账实相符 */
     @PostMapping("/{id}/generate")
     @RequirePerm("asset:check:edit")
     public Result<Map<String, Object>> generate(@PathVariable Long id) {
@@ -109,7 +110,7 @@ public class AssetCheckController {
             throw new BizException(ErrorCode.STATE_TERMINAL, "盘点单已完成并锁定，不能修改核录");
         }
         String actual = Validate.required(body.getActualStatus(), "实盘状态");
-        Validate.oneOf(actual, java.util.Set.of("正常", "在用", "借出", "维修中", "缺失", "毁损"), "实盘状态");
+        Validate.oneOf(actual, Set.of("正常", "在用", "借出", "维修中", "缺失", "毁损"), "实盘状态");
         detail.setActualStatus(actual);
         detail.setResult(CheckRules.judge(detail.getExpectedStatus(), actual));
         detail.setRemark(body.getRemark());

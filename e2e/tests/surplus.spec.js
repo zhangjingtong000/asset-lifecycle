@@ -17,7 +17,7 @@ async function createCheck(request, admin, checkName) {
   return list[0]
 }
 
-test('C17 盘盈：录入账外资产、重复录入被拒、结算补建台账', async ({ request }) => {
+test('盘盈：录入账外资产、重复录入被拒、结算补建台账', async ({ request }) => {
   const admin = await apiToken()
   const checkName = `盘盈验证${TAG()}`
   const code = scannedId()
@@ -84,7 +84,7 @@ test('C17 盘盈：录入账外资产、重复录入被拒、结算补建台账'
   }
 })
 
-test('C18 盘盈：执行盘点弹窗可录入账外资产', async ({ page, request }) => {
+test('盘盈：执行盘点弹窗可录入账外资产', async ({ page, request }) => {
   const issues = []
   attachWatchers(page, issues)
   const admin = await apiToken()

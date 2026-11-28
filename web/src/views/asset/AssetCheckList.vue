@@ -21,7 +21,7 @@ const form = reactive({
 })
 const formRef = ref()
 
-/* A4 表单校验：盘点名称与盘点日期必填（明细快照的锚点），范围/备注可选 */
+/* 表单校验：盘点名称与盘点日期必填（明细快照的锚点），范围/备注可选 */
 const rules = {
   checkName: [
     { required: true, message: '请输入盘点名称', trigger: 'blur' },
@@ -32,7 +32,7 @@ const rules = {
   scopeCategory: [{ max: 30, message: '分类不超过 30 个字符', trigger: 'change' }],
   remark: [{ max: 500, message: '备注不超过 500 个字符', trigger: 'blur' }]
 }
-/* G7 盘点范围选项 */
+/* 盘点范围选项 */
 const deptOptions = ref([])
 const categoryOptions = ref([])
 const scopeText = row => {
@@ -352,7 +352,7 @@ const RESULT_TYPE = { '正常': 'success', '盘亏': 'danger', '毁损': 'warnin
 <style scoped>
 .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
-/* H1 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
+/* 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
 :deep(.el-table .cell) { padding-left: 6px; padding-right: 6px; }
 .exec-stats { display: flex; gap: 8px; margin-bottom: 10px; }
 .hint-dim { color: var(--c-hint); font-size: 0.72rem; line-height: 1.5; }

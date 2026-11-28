@@ -22,7 +22,7 @@
     </select>
 
     <select id="selectAllPerms" resultType="string">
-        SELECT perms FROM sys_menu WHERE perms IS NOT NULL AND perms != ''
+        SELECT DISTINCT perms FROM sys_menu WHERE perms IS NOT NULL AND perms != ''
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS asset_scrap (scrap_id BIGINT AUTO_INCREMENT, asset_id
 CREATE TABLE IF NOT EXISTS asset_check (check_id BIGINT AUTO_INCREMENT, check_name VARCHAR(100) NOT NULL, check_time DATE NOT NULL, department_id BIGINT, checker_id BIGINT, scope_category VARCHAR(30) DEFAULT '', total_count INT DEFAULT 0, matched_count INT DEFAULT 0, missing_count INT DEFAULT 0, damaged_count INT DEFAULT 0, surplus_count INT DEFAULT 0, abnormal_count INT DEFAULT 0, status CHAR(1) DEFAULT '0', create_by VARCHAR(64) DEFAULT '', create_time TIMESTAMP, update_by VARCHAR(64) DEFAULT '', update_time TIMESTAMP, remark VARCHAR(500), PRIMARY KEY (check_id));
 CREATE TABLE IF NOT EXISTS asset_check_detail (detail_id BIGINT AUTO_INCREMENT, check_id BIGINT NOT NULL, asset_id BIGINT NOT NULL, expected_status VARCHAR(20) DEFAULT '', actual_status VARCHAR(20) DEFAULT '', result VARCHAR(10) DEFAULT '正常', remark VARCHAR(500), PRIMARY KEY (detail_id), CONSTRAINT uk_check_asset UNIQUE (check_id, asset_id));
 
--- H1 数据字典：分类 / 部门 / 存放地点
+-- 数据字典：分类 / 部门 / 存放地点
 CREATE TABLE IF NOT EXISTS asset_dict (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,
   dict_type   VARCHAR(20)  NOT NULL,
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS asset_dict (
   create_time DATETIME     DEFAULT CURRENT_TIMESTAMP
 );
 
--- G5 调拨记录（时间线事件源）
+-- 调拨记录（时间线事件源）
 CREATE TABLE IF NOT EXISTS asset_transfer (
   id           BIGINT AUTO_INCREMENT PRIMARY KEY,
   asset_id     BIGINT      NOT NULL,
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS asset_transfer (
   create_time  DATETIME     DEFAULT CURRENT_TIMESTAMP
 );
 
--- G4 资产附件（购置发票等）
+-- 资产附件（购置发票等）
 CREATE TABLE IF NOT EXISTS asset_attachment (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,
   asset_id    BIGINT       NOT NULL,
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS asset_attachment (
   upload_time DATETIME     DEFAULT CURRENT_TIMESTAMP
 );
 
--- G1 操作日志（写操作留痕）
+-- 操作日志（写操作留痕）
 CREATE TABLE IF NOT EXISTS sys_oper_log (
   id         BIGINT AUTO_INCREMENT PRIMARY KEY,
   module     VARCHAR(50)  DEFAULT '',
@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS ai_qa_cache (
   CONSTRAINT uk_qhash UNIQUE (question_hash)
 );
 
--- G6 站内信（待办 / 预警的主动触达载体，由业务事件与定时任务写入）
+-- 站内信（待办 / 预警的主动触达载体，由业务事件与定时任务写入）
 CREATE TABLE IF NOT EXISTS sys_message (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,
   title       VARCHAR(100) NOT NULL,

@@ -2,6 +2,12 @@ package com.yuanhang.asset.asset.service;
 
 import com.yuanhang.asset.common.BizException;
 import com.yuanhang.asset.common.ErrorCode;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 盘点判定规则。
@@ -69,9 +75,9 @@ public class CheckRules {
      * @return 明细中出现、但不在范围内的资产 ID（候选盘盈，调用方还需判断该资产在台账中是否存在）
      * @throws BizException 范围内有资产未出现在明细中（错误码 4203）
      */
-    public static java.util.List<Long> assertScopeCovered(java.util.Collection<Long> scopeAssetIds,
-                                                          java.util.Collection<Long> detailAssetIds) {
-        java.util.Set<Long> scope = new java.util.LinkedHashSet<>();
+    public static List<Long> assertScopeCovered(Collection<Long> scopeAssetIds,
+                                                          Collection<Long> detailAssetIds) {
+        Set<Long> scope = new LinkedHashSet<>();
         if (scopeAssetIds != null) {
             for (Long id : scopeAssetIds) {
                 if (id != null) {
@@ -79,7 +85,7 @@ public class CheckRules {
                 }
             }
         }
-        java.util.Set<Long> detail = new java.util.LinkedHashSet<>();
+        Set<Long> detail = new LinkedHashSet<>();
         if (detailAssetIds != null) {
             for (Long id : detailAssetIds) {
                 if (id != null) {
@@ -87,7 +93,7 @@ public class CheckRules {
                 }
             }
         }
-        java.util.List<Long> uncovered = new java.util.ArrayList<>();
+        List<Long> uncovered = new ArrayList<>();
         for (Long id : scope) {
             if (!detail.contains(id)) {
                 uncovered.add(id);
@@ -95,14 +101,14 @@ public class CheckRules {
         }
         if (!uncovered.isEmpty()) {
             String sample = uncovered.stream().limit(5).map(String::valueOf)
-                    .collect(java.util.stream.Collectors.joining("、"));
+                    .collect(Collectors.joining("、"));
             throw new BizException(ErrorCode.CHECK_INCONSISTENT,
                     "盘点覆盖不全：" + scope.size() + " 项资产在盘点范围内，明细只出现 "
                             + detail.size() + " 项，缺少 " + uncovered.size()
                             + " 项（资产ID " + sample + (uncovered.size() > 5 ? " 等" : "") + "）。"
                             + "请重新生成明细或补齐未盘资产后再结算。");
         }
-        java.util.List<Long> outOfScope = new java.util.ArrayList<>();
+        List<Long> outOfScope = new ArrayList<>();
         for (Long id : detail) {
             if (!scope.contains(id)) {
                 outOfScope.add(id);

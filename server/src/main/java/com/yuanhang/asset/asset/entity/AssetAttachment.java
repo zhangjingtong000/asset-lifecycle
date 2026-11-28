@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDateTime;
 
 /**
- * G4 资产附件（购置发票 / 现场照片等）。
+ * 资产附件（购置发票 / 现场照片等）。
  */
 public class AssetAttachment {
 

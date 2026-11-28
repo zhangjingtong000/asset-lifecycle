@@ -30,7 +30,7 @@ public class AuthService {
     }
 
     /**
-     * 登录：E5 防爆破——先查锁定，失败累计，达阈值锁定并返回锁定剩余时间；成功即清零。
+     * 登录：防爆破——先查锁定，失败累计，达阈值锁定并返回锁定剩余时间；成功即清零。
      * 非锁定态的普通失败仍返回遗留码 401（前端与回归依赖该语义）。
      */
     public Map<String, Object> login(String username, String rawPassword, String clientIp) {
@@ -62,7 +62,7 @@ public class AuthService {
         return buildProfile(user);
     }
 
-    /** H3 自助修改密码：校验旧密码后落新散列（口令策略：长度下限 + 新旧不同） */
+    /** 自助修改密码：校验旧密码后落新散列（口令策略：长度下限 + 新旧不同） */
     public void changePassword(long uid, String oldPassword, String newPassword) {
         if (oldPassword == null || oldPassword.isBlank() || newPassword == null || newPassword.isBlank()) {
             throw new BizException(ErrorCode.PARAM_REQUIRED, "旧密码与新密码不能为空");

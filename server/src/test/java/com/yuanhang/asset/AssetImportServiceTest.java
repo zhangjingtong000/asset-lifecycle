@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A4 回归：批量导入的事务边界。
+ * 回归：批量导入的事务边界。
  *
  * <p>用真实 H2（内存库）+ 真实 MyBatis Mapper + Service 事务代理跑，不是 mock——
  * 只有真事务才会回滚，"整批 0 行"才可验证。
@@ -81,7 +81,7 @@ class AssetImportServiceTest {
         return sb.toString();
     }
 
-    /** 真实启动路径覆盖 A1 的迁移脚本：应用起来后 V2 应已登记，库里存在唯一索引兜底。 */
+    /** 真实启动路径覆盖迁移脚本：应用起来后 V2 应已登记，库里存在唯一索引兜底。 */
     @Test
     void 启动迁移应用了借用唯一约束脚本() {
         assertEquals(1, jdbc.queryForObject(

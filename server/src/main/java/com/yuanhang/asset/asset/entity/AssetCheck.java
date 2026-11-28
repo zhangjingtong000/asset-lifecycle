@@ -167,7 +167,7 @@ public class AssetCheck {
         this.remark = remark;
     }
 
-    /** G7 盘点范围：分类（空 = 全部）；部门用既有 departmentId */
+    /** 盘点范围：分类（空 = 全部）；部门用既有 departmentId */
     private String scopeCategory;
 
     public String getScopeCategory() {

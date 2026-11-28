@@ -3,7 +3,7 @@ import { reactive, ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listDict, addDict, updateDict, removeDict } from '../../api/asset'
 
-/* H1 基础数据：分类 / 部门 / 存放地点（台账下拉与筛选的唯一来源） */
+/* 基础数据：分类 / 部门 / 存放地点（台账下拉与筛选的唯一来源） */
 const TABS = [
   { key: 'category', label: '资产分类', hint: '台账"分类"下拉与筛选的数据源，被引用的条目不可删除' },
   { key: 'dept', label: '使用部门', hint: '台账"使用部门"与调拨目标的下拉数据源' },
@@ -17,7 +17,7 @@ const editing = ref(null)
 const form = reactive({ itemName: '', remark: '' })
 const formRef = ref()
 
-/* A4 表单校验：名称为唯一必填项（台账下拉数据的完整性入口） */
+/* 表单校验：名称为唯一必填项（台账下拉数据的完整性入口） */
 const rules = {
   itemName: [
     { required: true, message: '请输入名称', trigger: 'blur' },

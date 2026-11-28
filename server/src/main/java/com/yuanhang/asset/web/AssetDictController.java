@@ -2,6 +2,7 @@ package com.yuanhang.asset.web;
 
 import com.yuanhang.asset.asset.entity.DictItem;
 import com.yuanhang.asset.asset.mapper.AssetDictMapper;
+import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
 import com.yuanhang.asset.common.BizException;
 import com.yuanhang.asset.common.ErrorCode;
 import com.yuanhang.asset.common.Result;
@@ -21,7 +22,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * H1 数据字典：资产分类 / 部门 / 存放地点 统一维护。
+ * 数据字典：资产分类 / 部门 / 存放地点 统一维护。
  * 字典项被业务数据引用时禁止删除（删除守卫）。
  */
 @RestController
@@ -31,10 +32,10 @@ public class AssetDictController {
     private static final Set<String> TYPES = Set.of("category", "dept", "location");
 
     private final AssetDictMapper dictMapper;
-    private final com.yuanhang.asset.asset.mapper.AssetInfoMapper assetInfoMapper;
+    private final AssetInfoMapper assetInfoMapper;
 
     public AssetDictController(AssetDictMapper dictMapper,
-                               com.yuanhang.asset.asset.mapper.AssetInfoMapper assetInfoMapper) {
+                               AssetInfoMapper assetInfoMapper) {
         this.dictMapper = dictMapper;
         this.assetInfoMapper = assetInfoMapper;
     }

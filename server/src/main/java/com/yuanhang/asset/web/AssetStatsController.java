@@ -1,6 +1,7 @@
 package com.yuanhang.asset.web;
 
 import com.yuanhang.asset.asset.mapper.AssetStatsMapper;
+import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
 import com.yuanhang.asset.common.Result;
 import com.yuanhang.asset.security.RequirePerm;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +27,10 @@ public class AssetStatsController {
     );
 
     private final AssetStatsMapper statsMapper;
-    private final com.yuanhang.asset.asset.mapper.AssetInfoMapper assetInfoMapper;
+    private final AssetInfoMapper assetInfoMapper;
 
     public AssetStatsController(AssetStatsMapper statsMapper,
-                                com.yuanhang.asset.asset.mapper.AssetInfoMapper assetInfoMapper) {
+                                AssetInfoMapper assetInfoMapper) {
         this.statsMapper = statsMapper;
         this.assetInfoMapper = assetInfoMapper;
     }
@@ -91,7 +92,7 @@ public class AssetStatsController {
                 }
             }
         }
-        // G3 保养提醒：区分"已逾期"与"7 日内到期"
+        // 保养提醒：区分"已逾期"与"7 日内到期"
         List<Map<String, Object>> maintenanceOverdue = new ArrayList<>();
         List<Map<String, Object>> maintenanceSoon = new ArrayList<>();
         LocalDate today = LocalDate.now();
@@ -112,7 +113,7 @@ public class AssetStatsController {
         return reminders;
     }
 
-    /** N2 资产增减表：本期（默认当月）新增 / 报废 / 调拨 / 维修完结汇总 */
+    /** 资产增减表：本期（默认当月）新增 / 报废 / 调拨 / 维修完结汇总 */
     @GetMapping("/movement")
     @RequirePerm("asset:info:list")
     public Result<Map<String, Object>> movement(@RequestParam(required = false) String month) {

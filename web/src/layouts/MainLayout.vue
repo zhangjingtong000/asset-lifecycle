@@ -101,14 +101,14 @@ function logout() {
   router.replace('/login')
 }
 
-/* H3 自助修改密码 */
+/* 自助修改密码 */
 import { ElMessage } from 'element-plus'
 import { changePassword } from '../api/asset'
 const pwdDialog = ref(false)
 const pwdForm = reactive({ oldPassword: '', newPassword: '', confirm: '' })
 const pwdRef = ref()
 
-/* A4 表单校验：旧密码/新密码必填，新密码 ≥6 位，确认密码须一致 */
+/* 表单校验：旧密码/新密码必填，新密码 ≥6 位，确认密码须一致 */
 const pwdRules = {
   oldPassword: [{ required: true, message: '请输入旧密码', trigger: 'blur' }],
   newPassword: [

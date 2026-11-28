@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -192,11 +193,11 @@ public class AssetCheckService {
         patch.setStatus("1");
         checkMapper.update(patch);
 
-        // N5：本次盘点覆盖到的资产回写"最近盘点日期"
+        // 本次盘点覆盖到的资产回写"最近盘点日期"
         if (!details.isEmpty()) {
             List<Long> assetIds = details.stream().map(AssetCheckDetail::getAssetId).toList();
             String checkDate = check.getCheckTime() == null
-                    ? java.time.LocalDate.now().toString() : check.getCheckTime().toString();
+                    ? LocalDate.now().toString() : check.getCheckTime().toString();
             assetInfoMapper.markChecked(assetIds, checkDate);
         }
         return checkMapper.selectById(id);

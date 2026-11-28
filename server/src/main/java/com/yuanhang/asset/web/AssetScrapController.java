@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Arrays;
 import java.util.List;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/asset/scrap")
@@ -52,11 +54,11 @@ public class AssetScrapController {
         Validate.required(scrap.getAssetId(), "报废资产");
         String reason = Validate.required(scrap.getScrapReason(), "报废原因");
         Validate.maxLength(reason, 500, "报废原因");
-        Validate.range(scrap.getScrapValue(), java.math.BigDecimal.ZERO,
-                new java.math.BigDecimal("99999999"), "残值");
+        Validate.range(scrap.getScrapValue(), BigDecimal.ZERO,
+                new BigDecimal("99999999"), "残值");
         scrap.setScrapReason(reason);
         scrap.setStatus("0");
-        scrap.setApplyTime(java.time.LocalDateTime.now());
+        scrap.setApplyTime(LocalDateTime.now());
         scrap.setCreateBy((String) request.getAttribute("username"));
         scrapMapper.insert(scrap);
         return Result.ok();

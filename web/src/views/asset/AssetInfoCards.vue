@@ -15,7 +15,7 @@ import StatusTag from '../../components/StatusTag.vue'
 import SkeletonBlocks from '../../components/SkeletonBlocks.vue'
 import RuleWall from '../../components/RuleWall.vue'
 
-/* H1：分类/部门/地点来自基础数据字典；保管人来自用户表 */
+/* 分类/部门/地点来自基础数据字典；保管人来自用户表 */
 const CATEGORIES = ref([])
 const DEPTS = ref([])
 const LOCATIONS = ref([])
@@ -120,13 +120,13 @@ async function batchRemove() {
   load()
 }
 
-/* ---- G5 调拨（单条或批量） ---- */
+/* ---- 调拨（单条或批量） ---- */
 const transferDialog = ref(false)
 const transferForm = reactive({ departmentId: null, location: '', reason: '' })
 const transferTargets = ref([])
 const transferFormRef = ref()
 
-/* A4 表单校验：调拨目标（部门/位置）至少一项，跨字段用自定义校验器表达 */
+/* 表单校验：调拨目标（部门/位置）至少一项，跨字段用自定义校验器表达 */
 const transferRules = {
   departmentId: [],
   location: [
@@ -161,13 +161,13 @@ async function saveTransfer() {
   load()
 }
 
-/* ---- G8 批量打印标签 ---- */
+/* ---- 批量打印标签 ---- */
 function printLabels() {
   const ids = selectionRecords.value.map(a => a.assetId).join(',')
   window.open(`${location.origin}${location.pathname}#/label/batch/${ids}`, '_blank')
 }
 
-/* ---- N1 批量导入（CSV） ---- */
+/* ---- 批量导入（CSV） ---- */
 const importDialog = ref(false)
 const importResult = ref(null)
 const importing = ref(false)
@@ -241,7 +241,7 @@ const editing = ref(null)
 const form = reactive({})
 const assetFormRef = ref()
 
-/* A4 表单校验：编号/名称/分类必填（其余为可选补充信息），数值项限定范围 */
+/* 表单校验：编号/名称/分类必填（其余为可选补充信息），数值项限定范围 */
 const assetRules = {
   assetCode: [
     { required: true, message: '请输入资产编号', trigger: 'blur' },
@@ -329,7 +329,7 @@ const calcForm = reactive({ price: 10000, life: 60, method: '1', purchaseDate: '
 const calcResult = ref(null)
 const calcFormRef = ref()
 
-/* A4 表单校验：试算器原值与年限必须有意义 */
+/* 表单校验：试算器原值与年限必须有意义 */
 const calcRules = {
   price: [{ type: 'number', min: 1, max: 99999999, message: '原值须在 1 ~ 99999999 之间', trigger: 'change' }],
   life: [{ type: 'number', min: 1, max: 240, message: '使用年限须在 1 ~ 240 个月', trigger: 'change' }],

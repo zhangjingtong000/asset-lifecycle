@@ -17,7 +17,7 @@ const form = reactive({ assetId: null, scrapReason: '', scrapValue: 0 })
 const assetOptions = ref([])
 const formRef = ref()
 
-/* A4 表单校验：资产与报废原因必填，残值为非负数 */
+/* 表单校验：资产与报废原因必填，残值为非负数 */
 const rules = {
   assetId: [{ required: true, message: '请选择报废资产', trigger: 'change' }],
   scrapReason: [
@@ -142,6 +142,6 @@ async function del(row) {
 <style scoped>
 .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
-/* H1 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
+/* 缺陷修复：收窄单元格左右留白，使 1200px 视口下各列宽度合计不超过容器 */
 :deep(.el-table .cell) { padding-left: 6px; padding-right: 6px; }
 </style>

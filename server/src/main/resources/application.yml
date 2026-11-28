@@ -19,7 +19,7 @@ spring:
 
 logging:
   pattern:
-    # F3：日志行携带 traceId，一次请求可按 traceId 串联检索
+    # 日志行携带 traceId，一次请求可按 traceId 串联检索
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"
 
 mybatis:
@@ -29,10 +29,10 @@ mybatis:
 
 app:
   version: 1.0.0
-  # E12 密钥外置：默认值保证开箱即用；生产必须用环境变量 APP_TOKEN_SECRET 覆盖
+  # 密钥外置：默认值保证开箱即用；生产必须用环境变量 APP_TOKEN_SECRET 覆盖
   token-secret: "${APP_TOKEN_SECRET:}"
   token-hours: 12
-  # E5/G4 防爆破与限流（内存实现，单实例）；阈值按演示/回归安全余量设定，生产可收紧
+  # 防爆破与限流（内存实现，单实例）；阈值按演示/回归安全余量设定，生产可收紧
   security:
     login-max-fail: 5
     login-lock-minutes: 10
@@ -41,10 +41,10 @@ app:
       login-per-minute: 120
       write-per-minute: 1200
     hsts-max-age: 31536000
-  # F5 健康检查磁盘阈值
+  # 健康检查磁盘阈值
   health:
     disk-min-free-mb: 200
-  # G5 定时任务：首跑延迟 60s，之后每小时扫描一次
+  # 定时任务：首跑延迟 60s，之后每小时扫描一次
   schedule:
     initial-delay-ms: 60000
     scan-interval-ms: 3600000

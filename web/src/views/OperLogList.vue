@@ -2,7 +2,7 @@
 import { reactive, ref, onMounted } from 'vue'
 import { listOperLogs } from '../api/asset'
 
-/* G1 操作日志：所有写操作留痕，谁在何时动了什么 */
+/* 操作日志：所有写操作留痕，谁在何时动了什么 */
 const q = reactive({ keyword: '', status: '', page: 1, size: 10 })
 const records = ref([])
 const total = ref(0)
