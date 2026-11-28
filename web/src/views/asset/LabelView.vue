@@ -39,6 +39,8 @@ function print() {
       <div class="fields">
         <div><span>分类</span>{{ asset.category }}</div>
         <div><span>状态</span>{{ STATUS[asset.status] || asset.status }}</div>
+        <div v-if="asset.location"><span>位置</span>{{ asset.location }}</div>
+        <div v-if="asset.custodianName"><span>保管人</span>{{ asset.custodianName }}</div>
       </div>
       <div class="foot">固定资产全生命周期管理系统</div>
     </div>

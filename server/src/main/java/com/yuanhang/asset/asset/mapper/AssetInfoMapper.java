@@ -21,6 +21,11 @@ public interface AssetInfoMapper {
 
     AssetInfo selectByCode(@Param("assetCode") String assetCode);
 
+    /**
+     * 扫码/标签展示用：只取展示字段并带出保管人姓名（公开接口，不得扩成 SELECT *）。
+     */
+    AssetInfo selectLabelByCode(@Param("assetCode") String assetCode);
+
     long count();
 
     int insert(AssetInfo asset);

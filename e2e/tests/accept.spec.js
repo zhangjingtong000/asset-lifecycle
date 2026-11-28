@@ -206,6 +206,12 @@ test('资产标签（扫码页 + 公开接口）', async ({ page, context }) => 
   expect(anon.status).toBe(200)
   const anonBody = await anon.json()
   expect(anonBody.data.assetName).toContain('ThinkPad')
+  // 只暴露标签展示字段：价格、净值、折旧、内部 ID 一律不得出现在公开响应里
+  expect(Object.keys(anonBody.data).sort()).toEqual(
+    ['assetCode', 'assetName', 'category', 'custodianName', 'location', 'status'])
+  for (const leaked of ['purchasePrice', 'netValue', 'monthlyDepre', 'assetId', 'custodianId', 'departmentId']) {
+    expect(anonBody.data[leaked], `公开扫码接口不应返回 ${leaked}`).toBeUndefined()
+  }
   const guarded = await fetch(`${API_BASE}/asset/info/list`)
   expect(guarded.status).toBe(401)
 

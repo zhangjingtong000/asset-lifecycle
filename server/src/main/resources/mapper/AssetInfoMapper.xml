@@ -34,6 +34,15 @@
         SELECT * FROM asset_info WHERE asset_code = #{assetCode}
     </select>
 
+    <!-- 公开扫码页字段白名单：编号/名称/分类/状态/位置/保管人姓名；价格、净值、折旧一律不取 -->
+    <select id="selectLabelByCode" resultType="com.yuanhang.asset.asset.entity.AssetInfo">
+        SELECT a.asset_code, a.asset_name, a.category, a.status, a.location,
+               u.nickname AS custodian_name
+        FROM asset_info a
+        LEFT JOIN sys_user u ON u.id = a.custodian_id
+        WHERE a.asset_code = #{assetCode}
+    </select>
+
     <select id="count" resultType="long">
         SELECT COUNT(*) FROM asset_info
     </select>

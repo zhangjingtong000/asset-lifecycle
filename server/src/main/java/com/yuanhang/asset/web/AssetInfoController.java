@@ -208,19 +208,23 @@ public class AssetInfoController {
         return Result.ok(out);
     }
 
+    /**
+     * 公开扫码接口的返回体：字段白名单 = 标签展示所需（编号、名称、分类、状态、位置、保管人姓名）。
+     * 用独立类型而不是 {@link AssetInfo}，避免日后给实体加字段时又从这里漏出去。
+     */
+    public record AssetLabel(String assetCode, String assetName, String category,
+                             String status, String location, String custodianName) {
+    }
+
     /** 资产标签公开查询（拦截器放行，仅返回标签展示所需字段） */
     @GetMapping("/code/{code}")
-    public Result<AssetInfo> byCode(@PathVariable String code) {
-        AssetInfo asset = assetInfoMapper.selectByCode(code);
+    public Result<AssetLabel> byCode(@PathVariable String code) {
+        AssetInfo asset = assetInfoMapper.selectLabelByCode(code);
         if (asset == null) {
             throw new BizException(404, "资产不存在: " + code);
         }
-        AssetInfo label = new AssetInfo();
-        label.setAssetCode(asset.getAssetCode());
-        label.setAssetName(asset.getAssetName());
-        label.setCategory(asset.getCategory());
-        label.setStatus(asset.getStatus());
-        return Result.ok(label);
+        return Result.ok(new AssetLabel(asset.getAssetCode(), asset.getAssetName(), asset.getCategory(),
+                asset.getStatus(), asset.getLocation(), asset.getCustodianName()));
     }
 
     @PostMapping

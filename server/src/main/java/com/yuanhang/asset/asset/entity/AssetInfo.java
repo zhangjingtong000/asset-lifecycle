@@ -26,6 +26,8 @@ public class AssetInfo {
     private BigDecimal netValue;
     private Long departmentId;
     private Long custodianId;
+    /** 保管人姓名（仅扫码/标签查询按 custodian_id 联表填充，台账查询不取） */
+    private String custodianName;
     private String location;
     private String qrcodeUrl;
     private String status;
@@ -151,6 +153,14 @@ public class AssetInfo {
 
     public void setCustodianId(Long custodianId) {
         this.custodianId = custodianId;
+    }
+
+    public String getCustodianName() {
+        return custodianName;
+    }
+
+    public void setCustodianName(String custodianName) {
+        this.custodianName = custodianName;
     }
 
     public String getLocation() {
