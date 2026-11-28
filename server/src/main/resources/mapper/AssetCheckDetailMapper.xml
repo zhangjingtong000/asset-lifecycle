@@ -23,6 +23,10 @@
         </foreach>
     </insert>
 
+    <insert id="insertOne" useGeneratedKeys="true" keyProperty="detailId" keyColumn="detail_id">
+        INSERT INTO asset_check_detail (check_id, asset_id, expected_status, actual_status, result, remark)
+        VALUES (#{checkId}, #{assetId}, #{expectedStatus}, #{actualStatus}, #{result}, #{remark})
+    </insert>
     <update id="updateActual">
         UPDATE asset_check_detail
         SET actual_status = #{actualStatus},

@@ -80,6 +80,7 @@ async function submit() {
       <div class="sign-block" data-testid="sign-register">
         <div class="sign-head">
           <span class="serif-title">经手人登记</span>
+          <span class="demo-badge">演示账号</span>
           <span class="mono">SIGN-IN REGISTER</span>
         </div>
         <button
@@ -95,7 +96,9 @@ async function submit() {
           <span class="sign-note">{{ p.note }}</span>
           <span class="sign-stamp">代填</span>
         </button>
-        <div class="sign-tip">点击任一经手人，自动代入该岗位的账号与口令</div>
+        <div class="sign-tip">
+          演示账号：点击任一经手人，自动代入该岗位的账号与口令。仅为本地演示预置，供生产环境使用前请先改密或删除演示账号。
+        </div>
       </div>
       <button class="stamp-btn" :disabled="loading" @click="submit">登 录</button>
       <span v-if="loading" class="loading-hint">核验中…</span>
@@ -291,6 +294,17 @@ async function submit() {
   font-size: 0.66rem;
   color: var(--c-hint);
   letter-spacing: 0.08em;
+  line-height: 1.7;
+}
+/* 演示账号标：登录页明示默认口令是演示预置，不是生产配置 */
+.demo-badge {
+  font-size: 0.6rem;
+  color: var(--c-red);
+  border: 1px solid rgba(181, 67, 52, 0.5);
+  border-radius: 3px;
+  padding: 1px 6px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
 }
 
 /* 印章式登录按钮 */

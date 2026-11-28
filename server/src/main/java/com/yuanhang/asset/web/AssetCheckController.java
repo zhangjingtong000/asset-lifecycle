@@ -117,6 +117,20 @@ public class AssetCheckController {
         return Result.ok();
     }
 
+    /**
+     * 录入盘点范围外资产（盘盈候选）：实盘发现、台账中没有的编号。
+     * 结算时由 {@link AssetCheckService#finish(Long)} 补建台账并计入 surplusCount。
+     */
+    @PostMapping("/detail")
+    @RequirePerm("asset:check:edit")
+    public Result<AssetCheckDetail> addSurplusDetail(@RequestBody AssetCheckDetail body) {
+        if (body.getCheckId() == null) {
+            throw new BizException(ErrorCode.PARAM_ID_MISSING, "缺少盘点单 ID");
+        }
+        Validate.maxLength(body.getRemark(), 500, "备注");
+        return Result.ok(checkService.addSurplusDetail(body.getCheckId(), body.getAssetId(), body.getRemark()));
+    }
+
     /** 完成盘点：按明细汇总差异并关闭盘点单（四类计数之和 == 明细总数，且范围必须全覆盖） */
     @PutMapping("/{id}/finish")
     @RequirePerm("asset:check:edit")

@@ -91,10 +91,10 @@ public class AssetFlowService {
     }
 
     /** 编辑：与库内现值合并（patch 语义），同一事务内重算折旧并整体回写。
-     *  status 只能经流转端点（借用/维修/报废审批）变更，PUT 直改一律剥离。 */
+     *  status 只能经流转端点（借用/维修/报废审批）变更，PUT 直改一律剥离——
+     *  合并时根本不读 patch.status，不要写成「先置空再判非空」的死分支。 */
     @Transactional
     public void updateAsset(AssetInfo patch, String operator) {
-        patch.setStatus(null);
         AssetInfo merged = mustGetAsset(patch.getAssetId());
         if (patch.getAssetName() != null) merged.setAssetName(patch.getAssetName());
         if (patch.getCategory() != null) merged.setCategory(patch.getCategory());
@@ -107,7 +107,6 @@ public class AssetFlowService {
         if (patch.getDepartmentId() != null) merged.setDepartmentId(patch.getDepartmentId());
         if (patch.getCustodianId() != null) merged.setCustodianId(patch.getCustodianId());
         if (patch.getLocation() != null) merged.setLocation(patch.getLocation());
-        if (patch.getStatus() != null) merged.setStatus(patch.getStatus());
         if (patch.getRemark() != null) merged.setRemark(patch.getRemark());
         merged.setUpdateBy(operator);
         recalcDepre(merged);

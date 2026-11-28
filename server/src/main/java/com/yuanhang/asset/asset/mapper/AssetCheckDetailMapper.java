@@ -13,6 +13,9 @@ public interface AssetCheckDetailMapper {
 
     int insertBatch(@Param("details") List<AssetCheckDetail> details);
 
+    /** 单条录入（账外资产盘盈），回填自增主键，remark 一并写入 */
+    int insertOne(AssetCheckDetail detail);
+
     int updateActual(AssetCheckDetail detail);
 
     int deleteByCheckId(@Param("checkId") Long checkId);

@@ -1,6 +1,27 @@
 # 固定资产全生命周期管理
 
+> [!WARNING]
+> **演示项目，含默认口令，仅用于本地演示。**
+> 空库首次启动会自动注入 `admin/admin123`、`zhangsan/123456`、`lisi/123456` 三个演示账号，登录页还提供一键代填，这些凭据会随前端产物一起打进 jar。
+> 请只在本地或内网体验，**不要照本 README 直接部署到公网**。确需上线时，至少先删除演示账号并改口令，再用环境变量覆盖令牌密钥等默认配置。
+
 固定资产从入库、领用、调拨、维修到报废的全生命周期管理，重点在**状态机约束**与**账实对账不变量**。后端 Spring Boot + MyBatis，前端 Vue 3，支持 H2 零配置启动与 MySQL 部署。
+
+## 界面预览
+
+截图取自本地演示环境（空库启动注入的演示数据，1600px 视口）。
+
+**登录页 · 墨蓝账本**：账本页边线、经手人登记与印章式登录，演示账号点一行即代填。
+
+![登录页](docs/screenshots/login.png)
+
+**资产台账**：卡片式台账，状态机结果与折旧金额直接落在卡面。
+
+![资产台账](docs/screenshots/ledger.png)
+
+**大屏放映**：Three.js 数据雕塑 + ECharts 分布图，按账面口径汇总。
+
+![大屏放映](docs/screenshots/screen.png)
 
 ## 架构
 
@@ -48,13 +69,13 @@ stateDiagram-v2
 明细里出现台账不存在的资产记为盘盈（写入 `surplus_count`），结算时为它补建一条台账记录
 （编号 `PY<盘点单ID>-<实盘编号>`，按 0 原值、`未分类` 入账）。
 
-**盘盈闭环目前只到服务层**：`generate` 生成的明细全部来自台账现有资产，`record` 只能改已有明细，
-仓库里没有「录入盘点范围外资产」的端点，所以 HTTP 流程下 `surplus_count` 恒为 0，盘盈只能由单测直接插明细触发
-（`AssetCheckCloseLoopTest` 用 jdbc 直插 `990001` 验证过落库与编号）。需要时补一个 `POST /asset/check/detail`
-类端点即可接通——涉及前端核录交互与流程口径，本轮不实现。
+**盘盈闭环已接通 HTTP**：执行盘点时可调 `POST /asset/check/detail` 录入账外资产（前端盘点弹窗
+「录入账外资产（盘盈）」同源），写入一条 `expected_status=未入账` 的明细；结算时它落在盘点范围之外，
+`AssetCheckService.finish` 据此补建台账并累计 `surplus_count`。端点只收台账中不存在的实盘编号——
+在册但不在本次范围的资产不是盘盈，录入会被拒（4201），同一编号重复录入抛 4209。
 
 盘亏 / 毁损则在结算时给台账内资产生成一张待审批处置单，进入既有报废审批流程——这一条是真实可达的。
-差异不会只停留在计数上，但「盘盈」那一半目前要以服务层与单测为准。
+盘盈、盘亏两条路径都在 HTTP 流程下可达，e2e 里各有一条用例覆盖。
 
 ## 其他实现要点
 
@@ -67,7 +88,7 @@ stateDiagram-v2
 
 ## 快速开始
 
-需要 JDK 17+、Maven 3.9+。默认 H2 文件库，无外部依赖。
+需要 **JDK 21+**、Maven 3.9+（`pom.xml` 的 surefire `argLine` 用了 JDK 21 才有的 `-XX:+EnableDynamicAgentLoading`，17 上跑不了测试）。默认 H2 文件库，无外部依赖。
 
 ```bash
 cd server
@@ -106,16 +127,16 @@ http://localhost:5173 ，`/api` 由 Vite 代理到 8080。构建产物放入 `se
 cd server && mvn test
 ```
 
-9 个测试类、**46 个用例全部通过**（JDK 21 / Maven 3.9.9：`Tests run: 46, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`）。覆盖折旧两种算法、状态机流转与删除守卫、并发借出竞争与数据库层在借唯一兜底、批量导入整批回滚、盘点平衡与范围覆盖校验、盘盈入账（服务层，单测直插明细触发）与盘亏处置单生成（含真实 H2 落库）、AI 降级链与白名单过滤。
+9 个测试类、**46 个用例全部通过**（JDK 21 / Maven 3.9.9：`Tests run: 46, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`）。覆盖折旧两种算法、状态机流转与删除守卫、并发借出竞争与数据库层在借唯一兜底、批量导入整批回滚、盘点平衡与范围覆盖校验、盘盈入账（服务层单测 + HTTP 端点 e2e）与盘亏处置单生成（含真实 H2 落库）、AI 降级链与白名单过滤。
 
-E2E 在 `e2e/`，共 29 个 Playwright 用例：
+E2E 在 `e2e/`，共 31 个 Playwright 用例：
 
 ```bash
 cd e2e && npm install && npx playwright install chromium
 BASE_URL=http://localhost:8080 npm test
 ```
 
-覆盖登录、台账、借用、报修、盘点、报表、标签与智能查询。用例串行执行（共享种子数据，并行会互相污染）。
+覆盖登录、台账、借用、报修、盘点（含盘盈录入）、报表、标签与智能查询。用例串行执行（共享种子数据，并行会互相污染）。
 
 ## 升级注意
 
@@ -156,8 +177,9 @@ MySQL 部署加 `--mysql`，读 `MYSQL_HOST/MYSQL_PORT/MYSQL_USERNAME/MYSQL_PASS
 
 ### 盘盈入账先落「未分类」，档案由人工补
 
-这条路径目前只在服务层可达：HTTP 层没有录入账外资产的端点（见「对账不变量」一节），
-下面讲的是补建台账记录一旦发生时的入账口径。
+执行盘点时通过「录入账外资产」把实盘发现的编号写进明细（`POST /asset/check/detail`），
+结算时该明细落在盘点范围之外、台账中又查不到，于是被判定为盘盈并补建台账（见「对账不变量」一节）。
+下面讲的是补建台账记录时的入账口径。
 
 盘点能提供的只有「这个编号的实物存在」，原值、分类、购置日期、使用年限都不在盘点信息里。
 所以盘盈补建的台账记录按 0 原值、`未分类` 入账，实盘编号与来源盘点单写进备注，账目上先保证账实一致，
@@ -172,6 +194,6 @@ MySQL 部署加 `--mysql`，读 `MYSQL_HOST/MYSQL_PORT/MYSQL_USERNAME/MYSQL_PASS
 | 数据库 | H2（默认，MODE=MySQL）/ MySQL 8 |
 | 前端 | Vue 3.5、Vite 6、Element Plus、ECharts、Three.js |
 | 测试 | JUnit 5 + Mockito、Playwright |
-| 运行时 | JDK 17+，单 jar 部署 |
+| 运行时 | JDK 21+，单 jar 部署 |
 
 MIT 许可证，见 [LICENSE](LICENSE)。

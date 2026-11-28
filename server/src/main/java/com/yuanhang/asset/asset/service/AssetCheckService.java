@@ -9,6 +9,7 @@ import com.yuanhang.asset.asset.mapper.AssetCheckMapper;
 import com.yuanhang.asset.asset.mapper.AssetInfoMapper;
 import com.yuanhang.asset.asset.mapper.AssetScrapMapper;
 import com.yuanhang.asset.common.BizException;
+import com.yuanhang.asset.common.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +45,9 @@ public class AssetCheckService {
 
     /** 盘盈入账补建的台账记录落在未分类，由资产管理员后续补充档案 */
     private static final String SURPLUS_CATEGORY = "未分类";
+
+    /** 账外资产的账面状态占位：台账里没有这条资产，界面据此与在册资产区分 */
+    private static final String EXPECTED_SURPLUS = "未入账";
 
     private final AssetCheckMapper checkMapper;
     private final AssetCheckDetailMapper detailMapper;
@@ -196,6 +200,57 @@ public class AssetCheckService {
             assetInfoMapper.markChecked(assetIds, checkDate);
         }
         return checkMapper.selectById(id);
+    }
+
+    /**
+     * 录入盘点范围外的资产（盘盈候选）：明细里出现、台账中不存在的实盘编号。
+     *
+     * <p>这是盘盈在 HTTP 流程下的唯一入口。写入一条明细后，结算时
+     * 的覆盖率校验会把它识别为「范围外资产」，再按台账是否存在判定盘盈，
+     * 从而进入 {@link #finish(Long)} 的补建台账分支——否则 {@code surplus_count} 恒为 0。
+     *
+     * <p>只接受台账中不存在的实盘编号：在册但不在本次范围的资产不是盘盈，
+     * 允许录入只会让「范围外」的在册资产被误当成账外资产重复入账。
+     *
+     * @param checkId 盘点单 ID
+     * @param assetId 实盘编号（离线标签上的编号，非台账主键）
+     * @param remark  备注
+     * @return 写入的明细（含自增主键）
+     */
+    @Transactional
+    public AssetCheckDetail addSurplusDetail(Long checkId, Long assetId, String remark) {
+        AssetCheck check = mustGet(checkId);
+        if (!"0".equals(check.getStatus())) {
+            throw new BizException(ErrorCode.STATE_TERMINAL, "盘点单已完成并锁定，不能再录入账外资产");
+        }
+        if (assetId == null || assetId <= 0) {
+            throw new BizException(ErrorCode.PARAM_ID_MISSING, "缺少实盘编号");
+        }
+        if (assetInfoMapper.selectById(assetId) != null) {
+            throw new BizException(ErrorCode.STATE_CONFLICT,
+                    "资产 " + assetId + " 已在台账中，不属于盘盈；请按盘点范围重新生成明细");
+        }
+        List<AssetCheckDetail> existing = detailMapper.selectByCheckId(checkId);
+        for (AssetCheckDetail d : existing) {
+            if (assetId.equals(d.getAssetId())) {
+                throw new BizException(ErrorCode.DUPLICATE,
+                        "实盘编号 " + assetId + " 已录入本盘点单，请勿重复登记");
+            }
+        }
+        AssetCheckDetail detail = new AssetCheckDetail();
+        detail.setCheckId(checkId);
+        detail.setAssetId(assetId);
+        detail.setExpectedStatus(EXPECTED_SURPLUS);
+        detail.setActualStatus("正常");
+        detail.setResult(CheckRules.R_MATCH);
+        detail.setRemark(remark == null || remark.isBlank() ? "账外资产，实盘发现" : remark);
+        detailMapper.insertOne(detail);
+
+        AssetCheck patch = new AssetCheck();
+        patch.setCheckId(checkId);
+        patch.setTotalCount(existing.size() + 1);
+        checkMapper.update(patch);
+        return detail;
     }
 
     /** 删除盘点单：先删明细再删主表，两条 DELETE 必须同事务 */

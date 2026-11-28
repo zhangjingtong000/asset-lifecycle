@@ -46,3 +46,8 @@ DOC-FIX-REPORT.md
 MOT-REPORT.md
 POLISH-REPORT.md
 REBUILD-REPORT.md
+
+# Playwright 产物
+e2e/report/
+e2e/test-results/
+playwright-report/

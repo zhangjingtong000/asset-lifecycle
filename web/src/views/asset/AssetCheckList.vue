@@ -4,7 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   listChecks, addCheck, updateCheck, removeChecks,
   generateCheckDetails, listCheckDetails, recordCheckDetail, finishCheck,
-  listDict
+  addCheckSurplus, listDict
 } from '../../api/asset'
 import * as XLSX from 'xlsx'
 
@@ -174,6 +174,33 @@ async function finish() {
   Object.assign(execCheck.value, result)
 }
 
+/* ---- 盘盈：录入盘点范围外资产（实盘发现、台账里没有的编号） ---- */
+const surplusDialog = ref(false)
+const surplusForm = reactive({ assetId: '', remark: '' })
+
+function openSurplus() {
+  surplusForm.assetId = ''
+  surplusForm.remark = ''
+  surplusDialog.value = true
+}
+
+async function submitSurplus() {
+  const assetId = Number(surplusForm.assetId)
+  if (!Number.isInteger(assetId) || assetId <= 0) {
+    ElMessage.warning('请填写实盘编号（正整数）')
+    return
+  }
+  await addCheckSurplus({
+    checkId: execCheck.value.checkId,
+    assetId,
+    remark: surplusForm.remark
+  })
+  ElMessage.success('已录入账外资产，结算时自动补建台账')
+  surplusDialog.value = false
+  details.value = await listCheckDetails(execCheck.value.checkId)
+  execCheck.value.totalCount = details.value.length
+}
+
 const RESULT_TYPE = { '正常': 'success', '盘亏': 'danger', '毁损': 'warning', '状态异常': 'danger' }
 </script>
 
@@ -256,8 +283,12 @@ const RESULT_TYPE = { '正常': 'success', '盘亏': 'danger', '毁损': 'warnin
       <el-tag type="info">状态异常 {{ liveStats['状态异常'] || 0 }}</el-tag>
     </div>
     <el-table :data="details" v-loading="detailsLoading" max-height="420" size="small">
-      <el-table-column prop="assetCode" label="编号" width="120" />
-      <el-table-column prop="assetName" label="资产" min-width="150" />
+      <el-table-column label="编号" width="120">
+        <template #default="{ row }">{{ row.assetCode || '账外 ' + row.assetId }}</template>
+      </el-table-column>
+      <el-table-column label="资产" min-width="150">
+        <template #default="{ row }">{{ row.assetName || '账外资产（盘盈候选）' }}</template>
+      </el-table-column>
       <el-table-column prop="expectedStatus" label="账面状态" width="90" />
       <el-table-column label="实盘状态" width="130">
         <template #default="{ row }">
@@ -286,11 +317,33 @@ const RESULT_TYPE = { '正常': 'success', '盘亏': 'danger', '毁损': 'warnin
       <el-space>
         <el-button @click="execDialog = false">关闭</el-button>
         <el-button v-if="execCheck?.status === '1'" type="primary" plain @click="exportReport">导出盘点报告 (xlsx)</el-button>
+        <el-button v-if="execCheck?.status === '0'" plain @click="openSurplus">录入账外资产（盘盈）</el-button>
         <el-button
           v-if="execCheck?.status === '0'"
           type="primary"
           @click="finish"
         >完成盘点并生成差异统计</el-button>
+      </el-space>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="surplusDialog" title="录入账外资产（盘盈）" width="460px">
+    <el-form label-width="80px">
+      <el-form-item label="实盘编号" required>
+        <el-input v-model="surplusForm.assetId" placeholder="离线标签上的编号，如 990002" />
+      </el-form-item>
+      <el-form-item label="备注">
+        <el-input v-model="surplusForm.remark" type="textarea" :rows="2"
+                  placeholder="发现地点 / 经手人（可选）" />
+      </el-form-item>
+    </el-form>
+    <div class="hint-dim">
+      台账中不存在的编号才可录入；结算时按 0 原值、未分类补建台账，需管理员事后完善档案。
+    </div>
+    <template #footer>
+      <el-space>
+        <el-button @click="surplusDialog = false">取消</el-button>
+        <el-button type="primary" @click="submitSurplus">录入</el-button>
       </el-space>
     </template>
   </el-dialog>

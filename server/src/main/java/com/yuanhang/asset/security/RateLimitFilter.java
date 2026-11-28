@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -42,6 +43,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private int writePerMinute;
 
     private static final long WINDOW_MS = 60_000L;
+
+    /** 空闲计数窗口的清理间隔（与窗口同量级，够及时也不至于空转） */
+    private static final long CLEAN_INTERVAL_MS = 60_000L;
 
     private final Map<String, Deque<Long>> counters = new ConcurrentHashMap<>();
 
@@ -103,6 +107,28 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
             window.addLast(now);
             return true;
+        }
+    }
+
+    /**
+     * 清理空闲计数窗口：单靠请求路径的惰性删除，Map 会随「每个不同 IP + 桶」无界增长
+     * （NAT / 爬虫下尤其明显）。定时把过期记录弹出，窗口空了就移除 key。
+     *
+     * <p>与 {@link #allow(String, int)} 用同一把对象锁，避免清理与计数交叉。
+     */
+    @Scheduled(fixedDelay = CLEAN_INTERVAL_MS)
+    void evictIdleCounters() {
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Deque<Long>> entry : counters.entrySet()) {
+            Deque<Long> window = entry.getValue();
+            synchronized (window) {
+                while (!window.isEmpty() && now - window.peekFirst() > WINDOW_MS) {
+                    window.pollFirst();
+                }
+                if (window.isEmpty()) {
+                    counters.remove(entry.getKey(), window);
+                }
+            }
         }
     }
 }

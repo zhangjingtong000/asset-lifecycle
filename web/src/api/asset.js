@@ -30,6 +30,7 @@ export const removeChecks = ids => http.delete(`/asset/check/${ids}`)
 export const generateCheckDetails = id => http.post(`/asset/check/${id}/generate`)
 export const listCheckDetails = id => http.get(`/asset/check/${id}/details`)
 export const recordCheckDetail = data => http.put('/asset/check/detail', data)
+export const addCheckSurplus = data => http.post('/asset/check/detail', data)
 export const finishCheck = id => http.put(`/asset/check/${id}/finish`)
 export const assetCurve = id => http.get(`/asset/info/${id}/depre-curve`)
 
