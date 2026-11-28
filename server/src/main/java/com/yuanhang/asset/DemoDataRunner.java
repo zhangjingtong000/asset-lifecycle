@@ -104,7 +104,7 @@ public class DemoDataRunner implements ApplicationRunner {
         ensureAiAskPerm();
         seedAiQaCacheIfEmpty();
 
-        log.info("== 演示数据已注入：admin/admin123（管理员），zhangsan/123456、lisi/123456（普通用户） ==");
+        log.info("== 演示数据已注入：admin/admin123（管理员），zhangsan/123456（资产管理员），lisi/123456（普通员工） ==");
     }
 
     /** 智能查询权限键：按钮级权限行 + 授予全部演示角色（防御位人人可演示），幂等 */

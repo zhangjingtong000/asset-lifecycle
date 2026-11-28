@@ -7,6 +7,8 @@
 
 固定资产从入库、领用、调拨、维修到报废的全生命周期管理，重点在**状态机约束**与**账实对账不变量**。后端 Spring Boot + MyBatis，前端 Vue 3，支持 H2 零配置启动与 MySQL 部署。
 
+> **代码来源**：本项目代码由 AI 辅助生成，经人工评审后多轮迭代修正；提交历史集中在同一开发轮次内，时间跨度不代表实际开发周期。
+
 ## 界面预览
 
 截图取自本地演示环境（空库启动注入的演示数据，1600px 视口）。
@@ -96,7 +98,7 @@ mvn package
 java -jar target/asset-management-1.0.0.jar
 ```
 
-打开 http://localhost:8080 。空库首次启动会自动建表并注入演示数据：`admin/admin123`（管理员）、`zhangsan/123456`、`lisi/123456`（普通用户）。
+打开 http://localhost:8080 。空库首次启动会自动建表并注入演示数据：`admin/admin123`（管理员）、`zhangsan/123456`（资产管理员）、`lisi/123456`（普通员工）。
 
 ### MySQL 部署
 
@@ -160,15 +162,16 @@ MySQL 部署加 `--mysql`，读 `MYSQL_HOST/MYSQL_PORT/MYSQL_USERNAME/MYSQL_PASS
 
 ### 单表直写端点不额外加事务
 
-写方法端点共 **41 个**（`@PostMapping / @PutMapping / @DeleteMapping / @PatchMapping` 计数），
-按事务归属分成三类（`node scripts/scan-multi-write-endpoints.mjs` 的实测口径，脚本识别的写表端点为 39 个）：
+写方法端点共 **42 个**（`@PostMapping / @PutMapping / @DeleteMapping / @PatchMapping` 计数），
+按事务归属分成三类（`node scripts/scan-multi-write-endpoints.mjs` 的实测口径，脚本识别的写表端点为 40 个）：
 
-- **17 条写路径经 Service**：借出、归还、借用删除、报修、派工、完工、维修删除、调拨、报废审批、
-  资产增改删、盘点生成 / 结算 / 删除、批量导入、自助改密（`AuthController` → `AuthService`，Service 内单表更新、未挂事务）。
-  其中 16 条的事务声明在 Service 方法上，任何一步失败整笔回滚；
+- **18 条写路径经 Service**：借出、归还、借用删除、报修、派工、完工、维修删除、调拨、报废审批、
+  资产增改删、盘点生成 / 结算 / 删除、盘盈录入（`POST /asset/check/detail`）、批量导入、
+  自助改密（`AuthController` → `AuthService`，Service 内单表更新、未挂事务）。
+  其中 17 条的事务声明在 Service 方法上，任何一步失败整笔回滚；
 - **22 个端点由 Controller 直接写单表**（字典、通知、角色、用户、附件、消息已读、盘点单增改与明细核录等），不加事务；
 - **另外 2 个写方法端点不写业务表**：`POST /ai/ask` 只写问答缓存 `ai_qa_cache`（不在脚本的写入白名单内），
-  `POST /auth/login` 只读库、登录失败计数留在内存。41 = 17 + 22 + 2。
+  `POST /auth/login` 只读库、登录失败计数留在内存。42 = 18 + 22 + 2。
 
 理由是后者不存在跨表半提交：单表一次写失败与整体回滚等价，而挂上事务会多占连接、拉长行锁持有时间，
 在低冲突的热点表上只增加排队。代价是这类端点没有「多语句原子性」的语义，因此新增逻辑时一旦变成写第二张表，
