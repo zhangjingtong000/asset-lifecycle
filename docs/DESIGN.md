@@ -113,5 +113,5 @@ node scripts/check-active-borrow-dup.mjs --fix    # 收敛：每个资产保留�
 `--h2-jar` 指定；MySQL 部署加 `--mysql`，读
 `MYSQL_HOST/MYSQL_PORT/MYSQL_USERNAME/MYSQL_PASSWORD/MYSQL_DATABASE`。
 
-备份与恢复流程见 [backup-recovery.md](backup-recovery.md)，接口清单见
+备份与恢复流程见 [backup-recovery.md](backup-recovery.md)，认证与错误码见
 [api.md](api.md)。

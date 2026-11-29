@@ -12,7 +12,7 @@ import java.util.Base64;
  */
 public class PasswordUtil {
 
-    /** 迭代次数（实测：口令校验 ~90ms 的刻意代价，见 README 性能基线）。 */
+    /** 迭代次数（实测：口令校验 ~90ms，是刻意付出的暴力破解成本）。 */
     public static final int ITERATIONS = 120_000;
     /** 派生密钥长度（bit）。 */
     public static final int KEY_BITS = 256;

@@ -1,6 +1,8 @@
 # 统一换行：源码与脚本在跨平台检出后保持 LF
 * text=auto
 *.sh text eol=lf
+mvnw text eol=lf
+mvnw.cmd text eol=crlf
 *.java text eol=lf
 *.js text eol=lf
 *.vue text eol=lf

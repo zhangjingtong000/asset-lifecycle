@@ -38,10 +38,16 @@ public class OpenAiCompatClient implements AiClient {
             .build();
 
     public OpenAiCompatClient(@Value("${app.ai.base-url:https://api.deepseek.com}") String baseUrl,
-                              @Value("${app.ai.model:deepseek-flash}") String model,
+                              @Value("${app.ai.model:" + AiModels.DEFAULT_MODEL + "}") String model,
                               @Value("${app.ai.api-key-env:DEEPSEEK_API_KEY}") String apiKeyEnv,
                               @Value("${app.ai.timeout-seconds:30}") int timeoutSeconds,
                               @Value("${app.ai.max-tokens:1024}") int maxTokens) {
+        if (!AiModels.isSupported(model)) {
+            // 不 fail-fast：base-url 可指向任意 OpenAI 兼容端点，允许自定义模型名，
+            // 但 DeepSeek 官方端点配错名字只会 404 后被降级链静默吞掉，这里留一条告警。
+            log.warn("app.ai.model={} 不在已知模型名白名单 {} 内，调用可能 404 并静默降级",
+                    model, AiModels.SUPPORTED);
+        }
         this.baseUrl = baseUrl.replaceAll("/+$", "");
         this.model = model;
         this.apiKeyEnv = apiKeyEnv;

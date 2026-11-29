@@ -15,7 +15,7 @@
   <artifactId>asset-management</artifactId>
   <version>1.0.0</version>
   <name>asset-management</name>
-  <description>轻量管理底座：认证/RBAC/字典/通知，内嵌 H2，单 jar 运行</description>
+  <description>固定资产全生命周期管理：台账/借用/调拨/维修/盘点/报废，内嵌 H2，单 jar 运行</description>
 
   <properties>
     <java.version>21</java.version>

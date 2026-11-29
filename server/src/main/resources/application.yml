@@ -53,7 +53,7 @@ app:
   # 防御性 AI 层（OpenAI 兼容端点）：key 从环境变量实时读取（变量名可配），读不到 = 走降级
   ai:
     base-url: https://api.deepseek.com
-    model: deepseek-flash
+    model: deepseek-chat
     api-key-env: DEEPSEEK_API_KEY
     timeout-seconds: 30
     max-tokens: 1024

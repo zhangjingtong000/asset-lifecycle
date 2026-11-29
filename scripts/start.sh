@@ -50,8 +50,8 @@ done
 mkdir -p "$BASE/tmp"
 
 if [ ! -f "$JAR" ]; then
-  echo "[start] 未找到产物 $JAR，请先构建：mvn -DskipTests package" >&2
-  exit 1
+  echo "[start] 未找到产物 $JAR，先执行 scripts/build.sh 构建（前端产物不随仓库分发）…" >&2
+  bash "$BASE/scripts/build.sh"
 fi
 
 if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then

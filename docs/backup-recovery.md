@@ -8,7 +8,7 @@
 | 对象 | 位置 | 频率 | 说明 |
 |---|---|---|---|
 | H2 数据文件 | `server/data/assetmgmt.mv.db` | 每日（业务低峰） | 演示/单机部署默认形态 |
-| H2 附件 | `server/data/attachments/` | 随数据目录一起 | 资产附件随台账备份 |
+| H2 附件 | `server/data/uploads/{assetId}/` | 随数据目录一起 | 资产附件按资产 ID 分目录存放，随台账一起备份 |
 | MySQL 库 | `asset_mgmt` | 每日 `mysqldump` | 正式部署形态（profile=mysql） |
 | 令牌密钥 | 环境变量 `APP_TOKEN_SECRET` | 变更即登记 | **不落盘备份**，由密管/运维台账保管 |
 

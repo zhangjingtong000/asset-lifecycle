@@ -3,6 +3,8 @@ target/
 dist/
 *.jar
 *.war
+# 前端构建产物：由 scripts/build.sh 或 CI 在构建时生成后随 jar 打包，不入库
+server/src/main/resources/static/
 
 # 依赖
 node_modules/
